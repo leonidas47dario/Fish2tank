@@ -353,8 +353,6 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
    The aquarium scene
    ═══════════════════════════════════════════════════════════════════════ */
 .aqscene {
-  --look-x: 0;
-  --look-y: 0;
   --fw: var(--fish-w);
   position: relative;
   overflow: hidden;
@@ -420,10 +418,18 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
   inset: 0 -6%;
   pointer-events: none;
   translate:
-    calc(var(--look-x) * var(--shift, 1) * -1%)
-    calc(var(--look-y) * var(--shift, 1) * -0.6%);
+    calc(var(--look-x, 0) * var(--shift, 1) * -1%)
+    calc(var(--look-y, 0) * var(--shift, 1) * -0.6%);
   transition: translate calc(var(--duration-enter) * 1.5) var(--ease-rise);
 }
+/* --look-x/y are set on the showcase and inherited: the scene must not
+   declare its own, or it would pin them to 0 and the planes never move.
+   Planes overscan 6% each side, more than the furthest opaque plane
+   travels (front: 5% of a plane 112% wide). The planes that carry no fish
+   overscan vertically too, so a raised bed never shows water beneath it. */
+.aqscene__plane--back,
+.aqscene__plane--bed,
+.aqscene__plane--front { inset: -4% -6%; }
 .aqscene__plane--back  { --shift: 0.8; }
 .aqscene__plane--far   { --shift: 1.6; }
 .aqscene__plane--mid   { --shift: 3; }
