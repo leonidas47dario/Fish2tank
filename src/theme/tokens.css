@@ -262,6 +262,7 @@
   --scene-haze: rgb(8 40 58 / 0.42);
   --scene-bubble: rgb(220 245 255 / 0.55);
   --scene-glass: rgb(6 20 30 / 0.58);
+  --scene-glass-strong: rgb(6 20 30 / 0.72);
   /* Scrims that keep text legible over moving water, and the light on a lens. */
   --scene-scrim-strong: rgb(2 10 16 / 0.66);
   --scene-scrim: rgb(2 10 16 / 0.58);

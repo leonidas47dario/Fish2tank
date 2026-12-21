@@ -117,14 +117,17 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
     document.body.style.overflow = 'hidden';
     /* A modal in fact, not only in ARIA: the app behind is made inert, so Tab
        cannot wander into a screen nobody can see. The showcase is portalled
-       to <body>, outside #root, which is what lets it stay live. */
-    const app = document.getElementById('root');
-    const wasInert = app?.inert ?? false;
-    if (app) app.inert = true;
+       to <body>, outside #root, which is what lets it stay live. Every other
+       child of <body> goes inert, not only #root, and Tab wraps below. */
+    const self = root.current;
+    const others = [...document.body.children]
+      .filter((el): el is HTMLElement => el instanceof HTMLElement && el !== self && !el.inert);
+    others.forEach((el) => { el.inert = true; });
     closeBtn.current?.focus();
     return () => {
       document.body.style.overflow = overflow;
-      if (app) app.inert = wasInert;
+      // Before the focus is restored: an inert element cannot take it.
+      others.forEach((el) => { el.inert = false; });
       before?.focus?.();
     };
   }, []);
@@ -216,6 +219,17 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       wake();
+      if (e.key === 'Tab' && root.current) {
+        const focusable = [...root.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        )];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const inside = root.current.contains(document.activeElement);
+        if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first?.focus(); }
+        return;
+      }
       if (e.key === 'Escape') {
         if (selected) setSelected(undefined);
         else exit();
@@ -330,6 +344,15 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
         </div>
       </header>
 
+      {/* One live region that stays mounted. The placard is remounted at
+          every tour stop for its entrance, and a region that is replaced
+          rather than updated is one screen readers mostly stay silent on. */}
+      <p className="visually-hidden" aria-live="polite">
+        {current && lead
+          ? `${lead.holding.rawLabel && !lead.speciesId ? lead.holding.rawLabel : lead.commonName}, ${stops.findIndex((st) => st.id === current.id) + 1} of ${stops.length}`
+          : ''}
+      </p>
+
       {stops.length === 0 && (
         <p className="showcase__empty">Nothing lives in {tankName} yet. The water is ready when they are.</p>
       )}
@@ -339,7 +362,7 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
       )}
 
       {current && lead && (
-        <aside className="placard" aria-live="polite" key={current.id}>
+        <aside className="placard" key={current.id}>
           <span className="placard__index data">
             {stops.findIndex((st) => st.id === current.id) + 1} / {stops.length}
           </span>

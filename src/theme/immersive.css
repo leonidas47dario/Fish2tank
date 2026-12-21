@@ -517,6 +517,19 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
     calc(var(--delay) * var(--aq-time)) infinite;
 }
 span.fish { cursor: default; pointer-events: none; }
+/* A small far fish is still a fair target: the hit area grows to the tap
+   minimum without the picture growing with it. */
+button.fish::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--tap-min));
+  height: max(100%, var(--tap-min));
+  translate: -50% -50%;
+}
+/* A fish holding keyboard focus stops, so the ring is not a moving target. */
+.fish:focus-visible { animation-play-state: paused; z-index: 3; }
 .aqscene__plane--far  .fish { --scale: 0.55; --tail-beat: 0.6; }
 .aqscene__plane--mid  .fish { --scale: 0.78; --tail-beat: 0.8; }
 .aqscene__plane--near .fish { --scale: 1; --tail-beat: 1.05; }
@@ -613,7 +626,7 @@ span.fish { cursor: default; pointer-events: none; }
   inset: -10% -18% -10% -24%;
   width: auto;
   height: auto;
-  fill: oklch(0.62 0.07 var(--plate-h) / 0.75);
+  fill: oklch(0.55 0.06 var(--plate-h) / 0.55);
   stroke: oklch(0.85 0.06 var(--plate-h) / 0.5);
   stroke-width: 1.2;
 }
@@ -665,9 +678,9 @@ span.fish { cursor: default; pointer-events: none; }
 @keyframes aq-rise {
   0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
   10%  { opacity: 0.9; }
-  50%  { transform: translate(1.2cqw, -42cqh) scale(1); }
-  92%  { opacity: 0.7; }
-  100% { transform: translate(-0.8cqw, -88cqh) scale(1.15); opacity: 0; }
+  50%  { transform: translate(1.2cqw, -40cqh) scale(1); }
+  78%  { opacity: 0.6; }
+  100% { transform: translate(-0.8cqw, -66cqh) scale(1.15); opacity: 0; }
 }
 .aqscene__snow {
   inset: 0 0 -100% 0;
@@ -723,7 +736,24 @@ span.fish { cursor: default; pointer-events: none; }
 }
 .aqwindow__hud > * { pointer-events: auto; }
 .aqwindow__lead { margin-bottom: var(--space-2); align-self: flex-start; }
-.aqwindow__title { display: flex; flex-direction: column; gap: var(--space-1); }
+/* The name sits on glass, not on bare water. Measured in review: with only
+   a scrim and a text-shadow, a pale fish under the title took it to 1.6:1.
+   On the same plate the chips use it cannot drop below the plate's own
+   ratio, whatever swims behind. */
+.aqwindow__title,
+.showcase__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--scene-glass-strong);
+  border: var(--border-width) solid var(--scene-glass-edge);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
 .aqwindow__eyebrow {
   font-size: var(--size-xs);
   font-weight: var(--weight-medium);
@@ -854,7 +884,7 @@ body:has(> .showcase) #root { visibility: hidden; }
   transition: opacity calc(var(--duration-enter) * 1.5) var(--ease-standard),
     transform calc(var(--duration-enter) * 1.5) var(--ease-standard);
 }
-.showcase__title { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1 1 auto; }
+.showcase__title { min-width: 0; flex: 0 1 auto; }
 .showcase__eyebrow {
   font-size: var(--size-xs);
   letter-spacing: 0.12em;
@@ -999,6 +1029,11 @@ body:has(> .showcase) #root { visibility: hidden; }
   color: var(--scene-text);
   font-size: var(--size-sm);
   text-underline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .fish.is-selected .fish__bob,
+  .fish:focus-visible .fish__bob { filter: none; outline: 3px solid Highlight; outline-offset: 2px; }
 }
 
 /* A tablet propped by the tank, or a TV across the room: the label is read
