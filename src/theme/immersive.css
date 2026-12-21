@@ -417,9 +417,19 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
   position: absolute;
   inset: 0 -6%;
   pointer-events: none;
+  /* In container units of the scene, not % of the plane, so the staged
+     fish below can cancel its plane's move exactly. A plane is 112% wide. */
   translate:
-    calc(var(--look-x, 0) * var(--shift, 1) * -1%)
-    calc(var(--look-y, 0) * var(--shift, 1) * -0.6%);
+    calc(var(--look-x, 0) * var(--shift, 1) * -1.12cqw)
+    calc(var(--look-y, 0) * var(--shift, 1) * -0.6cqh);
+  transition: translate calc(var(--duration-enter) * 1.5) var(--ease-rise);
+}
+/* The spotlit fish is locked on: it cancels its plane's parallax, so the
+   water moves around it and the look never pushes it under the placard. */
+.fish.is-staged {
+  translate:
+    calc(var(--look-x, 0) * var(--shift, 1) * 1.12cqw)
+    calc(var(--look-y, 0) * var(--shift, 1) * 0.6cqh);
   transition: translate calc(var(--duration-enter) * 1.5) var(--ease-rise);
 }
 /* --look-x/y are set on the showcase and inherited: the scene must not
@@ -667,11 +677,12 @@ button.fish::before {
   filter: drop-shadow(0 0 2px var(--scene-text)) drop-shadow(0 0 2px var(--scene-text))
     drop-shadow(0 0 22px oklch(0.82 0.12 var(--plate-h) / 0.9));
 }
-.fish.is-selected .fish__body { transform: scale(1.18); --fish-feather: 80%; }
+.fish.is-selected { --lens: 1.18; }
+.fish.is-selected .fish__body { transform: scale(var(--lens)); --fish-feather: 80%; }
 /* On a phone the stage is small: the spotlit lens is drawn larger so the
    fish, not its photograph's background, is what reads. */
 @media (max-width: 700px) {
-  .fish.is-selected .fish__body { transform: scale(1.5); }
+  .fish.is-selected { --lens: 1.5; }
 }
 .aqscene:has(.fish.is-selected) .fish:not(.is-selected) .fish__body { opacity: 0.45; }
 

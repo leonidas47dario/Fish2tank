@@ -24,6 +24,18 @@ import {
   ArrowsInIcon, ArrowsOutIcon, PauseIcon, PlayIcon, XIcon,
 } from '../Icons';
 
+/*
+ * How the showcase was last reached for: a key or a pointer. Read from the
+ * last input event, not from :focus-visible on the opener, which Chrome
+ * keeps set on a button that got its focus back after Esc, so a later
+ * mouse click on it would still count as a keyboard open.
+ */
+let lastInput: 'keyboard' | 'pointer' = 'pointer';
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', () => { lastInput = 'keyboard'; }, true);
+  document.addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true);
+}
+
 /** How long the chrome stays after the last touch, and a tour stop lasts. */
 const IDLE_MS = 3500;
 const TOUR_MS = 7000;
@@ -127,7 +139,7 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
        expects it. Opened by mouse or touch, it lands on the dialog itself:
        a focused Close counts as :focus-visible in Chrome and would keep the
        chrome from ever fading for a mouse user. */
-    if (before?.matches(':focus-visible')) closeBtn.current?.focus();
+    if (lastInput === 'keyboard') closeBtn.current?.focus();
     else self?.focus();
     return () => {
       document.body.style.overflow = overflow;

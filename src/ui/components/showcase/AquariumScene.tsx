@@ -189,7 +189,7 @@ function Fish({ swimmer, onSelect, selected, staged, copy }: {
   );
 
   const common = {
-    className: `fish${pictured ? '' : ' fish--ghost'}${selected ? ' is-selected' : ''}`,
+    className: `fish${pictured ? '' : ' fish--ghost'}${selected ? ' is-selected' : ''}${staged ? ' is-staged' : ''}`,
     style,
     'data-species': resident.speciesId,
   };
@@ -262,10 +262,14 @@ function useStage(ref: React.RefObject<HTMLElement>, staged: boolean, depth: Swi
     if (placard) {
       const H = scene.clientHeight;
       const h = el.offsetHeight;
-      const bottom = el.offsetTop + h / 2 + (h * f) / 2 + 0.018 * H;
+      // The spotlit body is drawn larger again inside the fish (--lens in
+      // the stylesheet: more on a phone); the clearance counts that too.
+      const lens = parseFloat(getComputedStyle(el).getPropertyValue('--lens')) || 1;
+      const bottom = el.offsetTop + h / 2 + (h * f * lens) / 2 + 0.018 * H;
       const left = x - 0.06 * W - (el.offsetWidth * (f - 1)) / 2;
       const overlapsX = left < placard.offsetLeft + placard.offsetWidth && left + size > placard.offsetLeft;
-      const clear = placard.offsetTop - 12;
+      // A wider margin on a phone, where the lens sits closest to the card.
+      const clear = placard.offsetTop - (W < 700 ? 20 : 12);
       if (overlapsX && bottom > clear) dy = clear - bottom;
     }
 
