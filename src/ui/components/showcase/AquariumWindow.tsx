@@ -21,7 +21,7 @@ import { PlayIcon } from '../Icons';
 const WINDOW_OPTIONS = { perHolding: 2, max: 16 };
 
 export function AquariumWindow({
-  tankName, residents, stats, eyebrow, meta, speciesHref, leading,
+  tankName, residents, stats, eyebrow, meta, speciesHref, leading, startShowing = false, onShowcaseClosed,
 }: {
   tankName: string;
   residents: ViewerResident[];
@@ -33,8 +33,11 @@ export function AquariumWindow({
   speciesHref?: ShowcaseProps['speciesHref'];
   /** Something to sit in the window's top-left corner: the way back. */
   leading?: ReactNode;
+  /** Open straight into the showcase: the one-tap door on the tank list. */
+  startShowing?: boolean;
+  onShowcaseClosed?: () => void;
 }) {
-  const [showing, setShowing] = useState(false);
+  const [showing, setShowing] = useState(startShowing);
   const caption = `${stats.fish} fish · ${stats.species} species`;
   /* Several tanks are named after their volume ("75G"); printing both under
      each other says the same thing twice. Same rule as the tank list. */
@@ -75,7 +78,7 @@ export function AquariumWindow({
           residents={residents}
           caption={caption}
           speciesHref={speciesHref}
-          onClose={() => setShowing(false)}
+          onClose={() => { setShowing(false); onShowcaseClosed?.(); }}
         />
       )}
     </section>

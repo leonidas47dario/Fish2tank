@@ -172,12 +172,12 @@ export default function SharedTank() {
       {photoKey && (
         <figure className="stack sharedtank__real">
           <figcaption className="xs muted">The real tank</figcaption>
-          // Straight at the Worker, which checks the manifest and redirects to
-          // a presigned URL. Still lazy: since spec 036 this is the preview
-          // where the keeper's tank photo has one, but there is no backfill,
-          // so a photo set before that is still the untouched original and can
-          // be several megabytes. Measured on slow 4G, that was 51s to first
-          // paint against 3.4s for the preview.
+          {/* Straight at the Worker, which checks the manifest and redirects to
+              a presigned URL. Still lazy: since spec 036 this is the preview
+              where the keeper's tank photo has one, but there is no backfill,
+              so a photo set before that is still the untouched original and can
+              be several megabytes. Measured on slow 4G, that was 51s to first
+              paint against 3.4s for the preview. */}
           <img
             className="sharedtank__photo"
             src={`${MEDIA_WORKER_URL}/shared/${token}/media/${photoKey}`}

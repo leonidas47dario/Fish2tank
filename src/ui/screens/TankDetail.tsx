@@ -17,7 +17,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '@/data/db';
 import {
   adjustHoldingQuantity, clearTankPhoto, deleteTank, moveHolding, planDeleteTank, recordDeath,
@@ -39,6 +39,10 @@ export default function TankDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  /* Spec 069: `?showcase` is the tank list's one-tap way in. Read once, then
+     dropped from the URL on close so a reload lands on the tank, not back in
+     the showcase. */
+  const [params, setParams] = useSearchParams();
   const data = useTankResidents(id);
   const allTanks = useLiveQuery(() => db.aquariums.toArray(), []);
   /* Spec 048. Hooks before the early returns, always - React counts them per
@@ -62,6 +66,8 @@ export default function TankDetail() {
         stats={stats}
         meta={aquarium.volume ? formatVolume(aquarium.volume) : 'volume unrecorded'}
         speciesHref={(r) => (r.speciesId ? `/species/${r.speciesId}` : undefined)}
+        startShowing={params.has('showcase')}
+        onShowcaseClosed={() => { if (params.has('showcase')) setParams({}, { replace: true }); }}
         leading={(
           <button type="button" className="glassbtn" onClick={() => navigate('/tanks')}>
             ← All tanks

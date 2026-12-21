@@ -47,6 +47,28 @@ export default function Home() {
     ).size;
   }, []);
 
+  /*
+   * Spec 069. Species in the collection: every species you have confirmed a
+   * catch of OR keep a fish of today. Both are real, and the union is what a
+   * collector means by "how many have I got" - the ring read 0 to a keeper
+   * with 136 fish when it counted confirmed catches alone.
+   */
+  const collected = useLiveQuery(async () => {
+    const ids = new Set<string>();
+    (await db.specimens.toArray()).forEach((sp) => {
+      if (sp.identityStatus === 'user-confirmed' && sp.speciesId) ids.add(sp.speciesId);
+    });
+    return { specimens: ids };
+  }, []);
+  const keptSpecies = new Set(
+    (tanks ?? [])
+      .filter(({ aquarium }) => aquarium.status !== 'retired')
+      .flatMap((t) => t.residents.map((r) => r.holding.speciesId).filter((x): x is string => Boolean(x))),
+  );
+  const collectedCount = collected === undefined || tanks === undefined
+    ? undefined
+    : new Set([...collected.specimens, ...keptSpecies]).size;
+
   const nameOf = (speciesId?: string) =>
     (speciesId ? species?.find((s) => s.id === speciesId)?.commonName : undefined)
     ?? (speciesId ? CATALOG_BY_SPECIES.get(speciesId)?.commonName : undefined);
@@ -104,7 +126,7 @@ export default function Home() {
           be tested.
         */}
         <div className="hud">
-          <CollectionRing met={metCount} total={CATALOG_SIZE} />
+          <CollectionRing collected={collectedCount} total={CATALOG_SIZE} />
           <div className="hud__text">
             <h1 className="home-hero__line">{heading}</h1>
             <p className="home-hero__sub">{sub}</p>
@@ -228,26 +250,38 @@ export default function Home() {
 /** Every species the bundled catalog knows: the denominator a keeper is collecting toward. */
 const CATALOG_SIZE = CATALOG.species.length;
 
+/** Real counts a collector is plausibly heading for next. */
+const MILESTONES = [5, 10, 25, 50, 100, 250, 500, 1000];
+
 /**
  * Spec 069, NFR-G01. The collection as a game's progress ring.
  *
- * Both numbers are real - species you have confirmed against every species the
- * catalog holds - so this is the existing "species met" figure given a shape,
- * not a score invented to make the screen feel like a game. Until the count
- * has loaded the ring is empty and says nothing, rather than drawing a zero
- * that is not yet true.
+ * The ring fills toward the NEXT MILESTONE rather than toward the whole
+ * catalog: 47 of 2,154 is 2% of a ring, a sliver that never visibly moves,
+ * and a progress bar that cannot move rewards nothing. Every number on it is
+ * real - species you have, the milestone you are heading for, and the
+ * catalog's size, which stays in the label. Until the count has loaded the
+ * ring is empty and says nothing, rather than drawing a zero that is not yet
+ * true.
  */
-function CollectionRing({ met, total }: { met: number | undefined; total: number }) {
-  const share = met === undefined || total === 0 ? 0 : Math.min(1, met / total);
+function CollectionRing({ collected, total }: { collected: number | undefined; total: number }) {
+  const goal = collected === undefined
+    ? undefined
+    : MILESTONES.find((m) => m > collected) ?? total;
+  const share = collected === undefined || !goal ? 0 : Math.min(1, collected / goal);
   return (
     <div
       className="ring"
       style={{ '--ring-p': share } as CSSProperties}
       role="img"
-      aria-label={met === undefined ? 'Loading your collection' : `${met} of ${total.toLocaleString()} species met`}
+      aria-label={collected === undefined
+        ? 'Loading your collection'
+        : `${collected} species collected. Next milestone ${goal}. The catalog holds ${total.toLocaleString()}.`}
     >
-      <span className="ring__value" aria-hidden="true">{met ?? '–'}</span>
-      <span className="ring__label" aria-hidden="true">of {total.toLocaleString()}<br />species</span>
+      <span className="ring__value" aria-hidden="true">{collected ?? '–'}</span>
+      <span className="ring__label" aria-hidden="true">
+        species<br />next <span className="data">{goal ?? '–'}</span>
+      </span>
     </div>
   );
 }

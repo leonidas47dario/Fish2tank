@@ -262,12 +262,25 @@
   --scene-haze: rgb(8 40 58 / 0.42);
   --scene-bubble: rgb(220 245 255 / 0.55);
   --scene-glass: rgb(6 20 30 / 0.58);
+  /* Scrims that keep text legible over moving water, and the light on a lens. */
+  --scene-scrim-strong: rgb(2 10 16 / 0.66);
+  --scene-scrim: rgb(2 10 16 / 0.58);
+  --scene-scrim-soft: rgb(2 10 16 / 0.18);
+  --scene-shade: rgb(0 0 0 / 0.55);
+  --scene-sheen: rgb(255 255 255 / 0.32);
   --scene-glass-edge: rgb(180 230 255 / 0.18);
   --fish-w: clamp(76px, 24cqmin, 210px);
   --fish-w-window: clamp(48px, 22cqmin, 104px);
+  /* The lens fades into the water instead of ending at a hard rim, so a
+     white engraving plate and a black studio shot read as fish in water
+     rather than coins on a table. */
+  --fish-feather: 62%;
+  --fish-near-brightness: 0.92;
   --fish-fin-l: 0.72;
   --fish-fin-c: 0.09;
   --window-h: clamp(300px, 62vw, 380px);
+  --window-wide-max: 1080px;
+  --window-h-wide: min(520px, 62vh);
 }
 
 /* The aquarium scene setting (PRD 7.3), finally doing something visible. */
@@ -424,6 +437,7 @@
   --gradient-primary: var(--color-primary);
   --gradient-title: linear-gradient(var(--color-text), var(--color-text));
   --font-hud: var(--font-display);
+  --radius-window: var(--radius-card);
 }
 
 /* ---------------------------------------------------------------------- */

@@ -18,7 +18,7 @@
  * Fish sit BETWEEN the plant layers, which is most of what makes it read as a
  * volume of water rather than a picture with stickers on it.
  */
-import { memo, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { placeSwimmers, type Swimmer, type SwimmerOptions } from './swimmers';
 import type { ViewerResident } from '../tank/TankViewer';
 import { TileArt } from '../TileArt';
@@ -29,8 +29,8 @@ export interface AquariumSceneProps {
   variant: 'window' | 'showcase';
   /** Absent: fish are decoration with a label, not buttons. */
   onSelect?: (swimmer: Swimmer) => void;
-  /** The holding currently on the placard, which stops and glows. */
-  selectedHolding?: string;
+  /** The holdings currently on the placard, which stop and glow. */
+  selectedHoldings?: string[];
   options?: SwimmerOptions;
   /** Slotted above the scene, under the vignette: the window's title block. */
   children?: ReactNode;
@@ -52,10 +52,21 @@ const BUBBLES = [
 ];
 
 export const AquariumScene = memo(function AquariumScene({
-  residents, variant, onSelect, selectedHolding, options, children, className, label,
+  residents, variant, onSelect, selectedHoldings, options, children, className, label,
 }: AquariumSceneProps) {
   const swimmers = useMemo(() => placeSwimmers(residents, options), [residents, options]);
   const byDepth = (d: Swimmer['depth']) => swimmers.filter((s) => s.depth === d);
+  /*
+   * Of the selected fish's copies, ONE is brought on stage: the nearest, so
+   * the spotlight never lands on a speck at the back. The rest just pause.
+   */
+  const staged = useMemo(() => {
+    if (!selectedHoldings?.length) return undefined;
+    const rank: Record<Swimmer['depth'], number> = { near: 0, mid: 1, far: 2 };
+    return swimmers
+      .filter((s) => selectedHoldings.includes(s.resident.holding.id))
+      .sort((a, b) => rank[a.depth] - rank[b.depth])[0]?.key;
+  }, [swimmers, selectedHoldings]);
 
   return (
     <div
@@ -70,9 +81,9 @@ export const AquariumScene = memo(function AquariumScene({
       <div className="aqscene__plane aqscene__plane--back" aria-hidden="true">
         <Plants layer="back" />
       </div>
-      <SwimPlane depth="far" swimmers={byDepth('far')} onSelect={onSelect} selected={selectedHolding} />
+      <SwimPlane depth="far" swimmers={byDepth('far')} onSelect={onSelect} selected={selectedHoldings} staged={staged} />
       <div className="aqscene__haze" aria-hidden="true" />
-      <SwimPlane depth="mid" swimmers={byDepth('mid')} onSelect={onSelect} selected={selectedHolding} />
+      <SwimPlane depth="mid" swimmers={byDepth('mid')} onSelect={onSelect} selected={selectedHoldings} staged={staged} />
 
       <div className="aqscene__plane aqscene__plane--bed" aria-hidden="true">
         <div className="aqscene__bed" />
@@ -81,7 +92,7 @@ export const AquariumScene = memo(function AquariumScene({
       <div className="aqscene__plane aqscene__plane--front" aria-hidden="true">
         <Plants layer="front" />
       </div>
-      <SwimPlane depth="near" swimmers={byDepth('near')} onSelect={onSelect} selected={selectedHolding} />
+      <SwimPlane depth="near" swimmers={byDepth('near')} onSelect={onSelect} selected={selectedHoldings} staged={staged} />
 
       <div className="aqscene__bubbles" aria-hidden="true">
         {BUBBLES.map((b, i) => (
@@ -99,27 +110,31 @@ export const AquariumScene = memo(function AquariumScene({
   );
 });
 
-function SwimPlane({ depth, swimmers, onSelect, selected }: {
+function SwimPlane({ depth, swimmers, onSelect, selected, staged }: {
   depth: Swimmer['depth'];
   swimmers: Swimmer[];
   onSelect?: (s: Swimmer) => void;
-  selected?: string;
+  selected?: string[];
+  staged?: string;
 }) {
   return (
     <div className={`aqscene__plane aqscene__plane--${depth}`}>
       {swimmers.map((s) => (
-        <Fish key={s.key} swimmer={s} onSelect={onSelect} selected={selected === s.resident.holding.id} />
+        <Fish key={s.key} swimmer={s} onSelect={onSelect} selected={selected?.includes(s.resident.holding.id) ?? false} staged={staged === s.key} />
       ))}
     </div>
   );
 }
 
-function Fish({ swimmer, onSelect, selected }: {
+function Fish({ swimmer, onSelect, selected, staged }: {
   swimmer: Swimmer;
   onSelect?: (s: Swimmer) => void;
   selected: boolean;
+  staged: boolean;
 }) {
   const { resident } = swimmer;
+  const ref = useRef<HTMLElement>(null);
+  useStage(ref, staged, swimmer.depth);
   const style = {
     '--y': `${swimmer.y}%`,
     '--dur': swimmer.duration,
@@ -130,8 +145,16 @@ function Fish({ swimmer, onSelect, selected }: {
     '--bob': swimmer.bob,
   } as CSSProperties;
 
+  const pictured = Boolean(resident.ownMediaId || resident.artUrl);
   const body = (
     <span className="fish__bob">
+      {!pictured && (
+        // Unidentified or unpictured: the fish exists, its face is unknown.
+        // A silhouette in its own hue says exactly that and nothing more.
+        <svg className="fish__ghost" viewBox="0 0 120 56" aria-hidden="true" focusable="false">
+          <path d="M8 6 L30 24 Q52 2 84 6 Q112 12 116 28 Q112 44 84 50 Q52 54 30 32 L8 50 L16 28 Z" />
+        </svg>
+      )}
       <span className="fish__tail" />
       <span className="fish__fin" />
       <span className="fish__body">
@@ -139,24 +162,23 @@ function Fish({ swimmer, onSelect, selected }: {
           ? <TileArt mediaId={resident.ownMediaId} className="fish__img" />
           : resident.artUrl
             ? <img className="fish__img" src={resident.artUrl} alt="" loading="lazy" draggable={false} />
-            // Unidentified: the fish exists, its face is unknown. A plain
-            // body says exactly that and nothing more.
-            : <span className="fish__img fish__img--none" />}
+            : null}
         <span className="fish__sheen" />
       </span>
     </span>
   );
 
   const common = {
-    className: `fish${selected ? ' is-selected' : ''}`,
+    className: `fish${pictured ? '' : ' fish--ghost'}${selected ? ' is-selected' : ''}`,
     style,
     'data-species': resident.speciesId,
   };
 
-  if (!onSelect) return <span {...common} aria-hidden="true">{body}</span>;
+  if (!onSelect) return <span {...common} ref={ref} aria-hidden="true">{body}</span>;
   return (
     <button
       type="button"
+      ref={ref as React.RefObject<HTMLButtonElement>}
       {...common}
       aria-label={`${resident.commonName}${resident.quantity > 1 ? `, ${resident.quantity} in the tank` : ''}`}
       aria-pressed={selected}
@@ -165,6 +187,80 @@ function Fish({ swimmer, onSelect, selected }: {
       {body}
     </button>
   );
+}
+
+/** A duration token, read from the stylesheet so src/ui names no time itself. */
+function tokenMs(name: string): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const n = parseFloat(raw);
+  if (Number.isNaN(n)) return 0;
+  return raw.endsWith('ms') ? n : n * 1000;
+}
+
+/** How much bigger a fish from each plane is drawn when it is on stage. */
+const STAGE_SCALE: Record<Swimmer['depth'], number> = { near: 1, mid: 1.25, far: 1.65 };
+
+/**
+ * The spotlight: glide one fish from wherever its lap has it to a clear spot.
+ *
+ * A paused CSS animation freezes a fish wherever it happened to be - clipped
+ * by the wall, mid-turn as a sliver, or under the placard - and a tour that
+ * stops on something you cannot see is a broken tour. So the selected copy's
+ * lap is paused and a Web Animation takes it, from its CURRENT transform, to
+ * the centre-right of the tank facing forward, lifted only as far as needed
+ * to clear the placard. It keeps its band of the water column otherwise.
+ * Undone by gliding back to the paused spot and resuming the lap, so it
+ * rejoins the swim exactly where it left it.
+ *
+ * Reduced motion gets the same placement with a zero-length glide.
+ */
+function useStage(ref: React.RefObject<HTMLElement>, staged: boolean, depth: Swimmer['depth']) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!staged || !el || typeof el.animate !== 'function') return;
+    const scene = el.closest('.aqscene');
+    if (!scene) return;
+
+    const laps = el.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'aq-swim');
+    const from = getComputedStyle(el).transform;
+    laps.forEach((a) => a.pause());
+
+    const W = scene.clientWidth;
+    const f = STAGE_SCALE[depth];
+    const size = el.offsetWidth * f;
+    const x = 0.06 * W + 0.58 * (W - size) - (el.offsetWidth * (f - 1)) / 2;
+
+    let dy = 0;
+    const placard = scene.parentElement?.querySelector('.placard');
+    if (placard) {
+      const p = placard.getBoundingClientRect();
+      const s = scene.getBoundingClientRect();
+      const left = s.left - 0.06 * W + x;
+      const fishBottom = el.getBoundingClientRect().top + (el.offsetHeight * (1 + f)) / 2;
+      const overlapsX = left < p.right && left + size > p.left;
+      if (overlapsX && fishBottom > p.top - 12) dy = p.top - 12 - fishBottom;
+    }
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      || document.documentElement.dataset.reducedMotion === 'true';
+    const to = `translateX(${x}px) translateY(${dy}px) scale(${f})`;
+    const glide = tokenMs('--duration-enter') * 1.6;
+    const easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const on = el.animate([{ transform: from }, { transform: to }], {
+      duration: reduced ? 0 : glide, easing, fill: 'forwards',
+    });
+
+    return () => {
+      const back = el.animate([{ transform: to }, { transform: from }], {
+        duration: reduced ? 0 : glide * 0.6, easing, fill: 'forwards',
+      });
+      on.cancel();
+      back.onfinish = () => {
+        back.cancel();
+        laps.forEach((a) => a.play());
+      };
+    };
+  }, [ref, staged, depth]);
 }
 
 /**

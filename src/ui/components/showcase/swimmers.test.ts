@@ -47,6 +47,20 @@ describe('placeSwimmers (spec 069, FR-G01)', () => {
     expect(placeSwimmers(tank)).toEqual(placeSwimmers(tank));
   });
 
+  it('never puts a fish with no picture in the nearest plane', () => {
+    const s = placeSwimmers(Array.from({ length: 30 }, (_, i) => resident(`np${i}`, 3)));
+    expect(s.some((x) => x.depth === 'near')).toBe(false);
+  });
+
+  it('gives fish sharing a plane and band their own lanes', () => {
+    const s = placeSwimmers(Array.from({ length: 12 }, (_, i) =>
+      ({ ...resident(`m${i}`, 1, 'mid'), artUrl: 'x.jpg' })));
+    for (const depth of ['far', 'mid', 'near'] as const) {
+      const ys = s.filter((x) => x.depth === depth).map((x) => x.y).sort((a, b) => a - b);
+      for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThan(0.5);
+    }
+  });
+
   it('round-robins under the cap so a lone fish is not crowded out', () => {
     const s = placeSwimmers([resident('school', 40), resident('lone', 1)], { max: 2 });
     expect(s.map((x) => x.resident.holding.id).sort()).toEqual(['lone', 'school']);

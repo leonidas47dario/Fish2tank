@@ -40,6 +40,30 @@ export interface ShowcaseProps {
   autoTour?: boolean;
 }
 
+/**
+ * iOS will not deliver device tilt until the page asks, and only from inside a
+ * user gesture - so the first touch in the showcase asks. Once; a refusal
+ * leaves pointer parallax and everything else working.
+ */
+let tiltAsked = false;
+function askToTilt() {
+  if (tiltAsked) return;
+  tiltAsked = true;
+  const D = (globalThis as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } })
+    .DeviceOrientationEvent;
+  void D?.requestPermission?.().catch(() => undefined);
+}
+
+interface Stop {
+  /** The species id, or the holding id for a fish with no species. */
+  id: string;
+  /** The holding whose names and facts the placard reads. */
+  lead: ViewerResident;
+  holdings: string[];
+  /** Every fish of this kind in the tank, across its holdings. */
+  quantity: number;
+}
+
 export function Showcase({ tankName, residents, caption, onClose, speciesHref, autoTour = false }: ShowcaseProps) {
   const root = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
@@ -58,42 +82,82 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
     max: typeof innerWidth === 'number' && innerWidth < 700 ? 22 : 40,
   }), []);
   const swimmers = useMemo(() => placeSwimmers(residents, options), [residents, options]);
-  const stops = useMemo(() => {
+  /*
+   * One stop per SPECIES, not per holding. Two holdings of green severum are
+   * a bookkeeping fact (bought on different days); to a visitor, two
+   * placards for the same fish read as a mistake. Unidentified holdings have
+   * no species to share and stay a stop each.
+   */
+  const stops = useMemo<Stop[]>(() => {
     const on = new Set(swimmers.map((s) => s.resident.holding.id));
-    return forDisplay(residents).filter((r) => on.has(r.holding.id));
+    const byKey = new Map<string, Stop>();
+    for (const r of forDisplay(residents)) {
+      if (!on.has(r.holding.id)) continue;
+      const id = r.speciesId ?? r.holding.id;
+      const stop = byKey.get(id);
+      if (stop) {
+        stop.holdings.push(r.holding.id);
+        stop.quantity += r.quantity;
+      } else {
+        byKey.set(id, { id, lead: r, holdings: [r.holding.id], quantity: r.quantity });
+      }
+    }
+    return [...byKey.values()];
   }, [residents, swimmers]);
-  const current = stops.find((r) => r.holding.id === selected);
+  const stopOf = useCallback(
+    (holdingId: string) => stops.find((st) => st.holdings.includes(holdingId))?.id,
+    [stops],
+  );
+  const current = stops.find((st) => st.id === selected);
 
   // ── Open and close ──────────────────────────────────────────────────────
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
+    /* A modal in fact, not only in ARIA: the app behind is made inert, so Tab
+       cannot wander into a screen nobody can see. The showcase is portalled
+       to <body>, outside #root, which is what lets it stay live. */
+    const app = document.getElementById('root');
+    const wasInert = app?.inert ?? false;
+    if (app) app.inert = true;
     closeBtn.current?.focus();
     return () => {
       document.body.style.overflow = overflow;
+      if (app) app.inert = wasInert;
       before?.focus?.();
     };
   }, []);
 
-  /* Back closes it. An entry is pushed on open so the system back gesture -
-     the first thing anybody tries on a phone - leaves the showcase, not the
-     tank. Closing by any other route pops that entry again. */
-  const closing = useRef(false);
+  /*
+   * Back closes it. An entry is pushed on open so the system back gesture -
+   * the first thing anybody tries on a phone - leaves the showcase, not the
+   * tank, and every other way out goes through that same entry.
+   *
+   * THE EFFECT RUNS ONCE. It used to depend on `onClose`, which the caller
+   * passes as a fresh arrow every render, so any re-render of the tank behind
+   * - a sync, another tab, a republish - ran the cleanup, which popped the
+   * entry, which closed the showcase. A showcase left running on a TV was
+   * killed by the first background write. The callback now lives in a ref,
+   * and the cleanup only stops listening.
+   */
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
-    history.pushState({ showcase: true }, '');
-    const onPop = () => { closing.current = true; onClose(); };
+    // Not twice: StrictMode mounts, unmounts and mounts again in dev.
+    if (!history.state?.showcase) history.pushState({ ...history.state, showcase: true }, '');
+    const onPop = () => onCloseRef.current();
     addEventListener('popstate', onPop);
-    return () => {
-      removeEventListener('popstate', onPop);
-      if (!closing.current && history.state?.showcase) history.back();
-    };
-  }, [onClose]);
+    return () => removeEventListener('popstate', onPop);
+  }, []);
 
   const exit = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    onClose();
-  }, [onClose]);
+    // Pop our own entry and let the popstate listener close it. Without the
+    // entry (replaced, or never pushed) there is nothing to pop.
+    if (history.state?.showcase) history.back();
+    else onCloseRef.current();
+  }, []);
 
   // ── Keep the screen on while it is being shown ──────────────────────────
   useEffect(() => {
@@ -144,9 +208,9 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
   // ── Keys ────────────────────────────────────────────────────────────────
   const step = useCallback((dir: 1 | -1) => {
     if (stops.length === 0) return;
-    const i = stops.findIndex((r) => r.holding.id === selected);
+    const i = stops.findIndex((st) => st.id === selected);
     const next = stops[(i + dir + stops.length) % stops.length];
-    if (next) setSelected(next.holding.id);
+    if (next) setSelected(next.id);
   }, [stops, selected]);
 
   useEffect(() => {
@@ -207,12 +271,14 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
 
   const pick = useCallback((s: Swimmer) => {
     setTouring(false);
-    setSelected((cur) => (cur === s.resident.holding.id ? undefined : s.resident.holding.id));
-  }, []);
+    const id = stopOf(s.resident.holding.id);
+    setSelected((cur) => (cur === id ? undefined : id));
+  }, [stopOf]);
 
-  const zone = current ? swimmers.find((s) => s.resident.holding.id === current.holding.id)?.zone : undefined;
+  const lead = current?.lead;
+  const zone = lead ? swimmers.find((s) => s.resident.holding.id === lead.holding.id)?.zone : undefined;
   const zoneWords = zone ? ZONE_WORDS[zone] : undefined;
-  const href = current && speciesHref ? speciesHref(current) : undefined;
+  const href = lead && speciesHref ? speciesHref(lead) : undefined;
 
   return createPortal(
     <div
@@ -222,14 +288,14 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
       aria-modal="true"
       aria-label={`${tankName}, showcase`}
       onPointerMove={wake}
-      onPointerDown={wake}
+      onPointerDown={() => { wake(); askToTilt(); }}
     >
       <AquariumScene
         variant="showcase"
         residents={residents}
         options={options}
         onSelect={pick}
-        selectedHolding={selected}
+        selectedHoldings={current?.holdings}
         label={`${tankName}. ${stops.length === 0 ? 'Nothing lives here yet.' : 'Tap a fish to meet it.'}`}
       />
 
@@ -272,25 +338,27 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
         <p className="showcase__hint">Tap a fish to meet it</p>
       )}
 
-      {current && (
-        <aside className="placard" aria-live="polite" key={current.holding.id}>
+      {current && lead && (
+        <aside className="placard" aria-live="polite" key={current.id}>
           <span className="placard__index data">
-            {stops.findIndex((r) => r.holding.id === current.holding.id) + 1} / {stops.length}
+            {stops.findIndex((st) => st.id === current.id) + 1} / {stops.length}
           </span>
-          <h3 className="placard__name">{current.holding.rawLabel && !current.speciesId ? current.holding.rawLabel : current.commonName}</h3>
-          {current.scientificName && <p className="placard__sci sci">{current.scientificName}</p>}
+          <h3 className="placard__name">{lead.holding.rawLabel && !lead.speciesId ? lead.holding.rawLabel : lead.commonName}</h3>
+          {lead.scientificName && <p className="placard__sci sci">{lead.scientificName}</p>}
           <ul className="placard__facts">
             <li><span className="data">×{current.quantity}</span> in this tank</li>
             {zoneWords && <li>{zoneWords}</li>}
-            {current.aggression && <li>{AGGRESSION_LABEL[current.aggression]}</li>}
-            {current.adultSizeIn !== undefined && (
-              <li>Grows to <span className="data">{Math.round(current.adultSizeIn)}″</span></li>
+            {lead.aggression && <li>{AGGRESSION_LABEL[lead.aggression]}</li>}
+            {lead.adultSizeIn !== undefined && (
+              <li>Grows to <span className="data">{Math.round(lead.adultSizeIn)}″</span></li>
             )}
           </ul>
           <div className="placard__actions">
             <button type="button" className="placard__btn" onClick={() => { setTouring(false); step(-1); }} aria-label="Previous fish">‹</button>
             <button type="button" className="placard__btn" onClick={() => { setTouring(false); step(1); }} aria-label="Next fish">›</button>
-            {href && <Link className="placard__link" to={href} onClick={() => { closing.current = true; }}>About this species</Link>}
+            {/* `replace`: the species page takes the showcase's own history
+                entry, so Back from it lands on the tank, not on a dead copy. */}
+            {href && <Link className="placard__link" to={href} replace>About this species</Link>}
             <button type="button" className="placard__close" onClick={() => { setTouring(false); setSelected(undefined); }}>
               Done
             </button>

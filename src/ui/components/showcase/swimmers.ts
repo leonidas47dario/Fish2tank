@@ -26,7 +26,11 @@ export interface Swimmer {
   duration: number;
   /** Negative seconds, so every fish starts mid-lap rather than in a line. */
   delay: number;
-  /** Horizontal turning points as percentages of the scene width. */
+  /**
+   * Horizontal turning points as percentages of the visible track (0 = fully
+   * in view at the left wall, 100 = at the right). Below 0 or above 100 the
+   * fish leaves the frame and comes back.
+   */
   x0: number;
   x1: number;
   /**
@@ -120,10 +124,24 @@ export function placeSwimmers(
       const key = `${resident.holding.id}#${copy}`;
       const zone = zoneOf(resident);
       const [lo, hi] = ZONE_BAND[zone];
-      const depth = DEPTHS[hash(`${key}:depth`) % DEPTHS.length] ?? 'mid';
+      /* A fish with no picture is drawn as a silhouette, and a silhouette
+         in the nearest plane becomes the biggest thing in the tank - the
+         focal point is then the one fish nobody can see. It swims further
+         back instead. */
+      const pictured = Boolean(resident.artUrl || resident.ownMediaId);
+      const planes: Depth[] = pictured ? DEPTHS : ['far', 'mid'];
+      const depth = planes[hash(`${key}:depth`) % planes.length] ?? 'mid';
       const [slow, fast] = SPEED[depth];
       const duration = slow + (fast - slow) * unit(key, 'speed');
-      const start = 2 + 12 * unit(key, 'x0');
+      /*
+       * Turning points are percentages of the VISIBLE TRACK - 0 is the left
+       * wall, 100 the right wall, both with the whole fish in view. About a
+       * third of the fish swim out of frame at one end and come back in,
+       * which is what "swimming through" looks like.
+       */
+      const start = 30 * unit(key, 'x0');
+      const end = 70 + 30 * unit(key, 'x1');
+      const exits = unit(key, 'exit');
       out.push({
         key,
         resident,
@@ -132,16 +150,47 @@ export function placeSwimmers(
         y: lo + (hi - lo) * unit(key, 'y'),
         duration: Math.round(duration * 10) / 10,
         delay: -Math.round(duration * unit(key, 'phase') * 10) / 10,
-        x0: Math.round(start),
-        x1: Math.round(start + 40 + 20 * unit(key, 'x1')),
-        xs: Math.round(4 + 70 * unit(key, 'rest')),
+        x0: Math.round(exits < 0.17 ? start - 40 : start),
+        x1: Math.round(exits > 0.83 ? end + 40 : end),
+        xs: Math.round(100 * unit(key, 'rest')),
         bob: Math.round((3 + 3 * unit(key, 'bob')) * 10) / 10,
       });
     }
   }
+  spreadLanes(out);
   // Far planes first, so near fish paint over them without a z-index per fish.
   const order: Record<Depth, number> = { far: 0, mid: 1, near: 2 };
   return out.sort((a, b) => order[a.depth] - order[b.depth]);
+}
+
+/**
+ * One lane per fish within its plane and band, rather than a hashed height.
+ *
+ * Hashing each fish's height independently is uniform in the limit and lumpy
+ * at the counts real tanks have: four or five lenses landed on the same line
+ * mid-tank. Fish sharing a plane and a band are instead given evenly spaced
+ * lanes across that band, keeping a little of the hash as jitter so the rows
+ * do not look ruled. Every lane stays inside the band, so the water-column
+ * rule still holds.
+ */
+function spreadLanes(swimmers: Swimmer[]): void {
+  const groups = new Map<string, Swimmer[]>();
+  for (const s of swimmers) {
+    const k = `${s.depth}|${s.zone}`;
+    groups.set(k, [...(groups.get(k) ?? []), s]);
+  }
+  for (const group of groups.values()) {
+    const first = group[0];
+    if (!first) continue;
+    const [lo, hi] = ZONE_BAND[first.zone];
+    const lane = (hi - lo) / group.length;
+    group
+      .sort((a, b) => a.y - b.y)
+      .forEach((s, i) => {
+        const jitter = (unit(s.key, 'lane') - 0.5) * lane * 0.5;
+        s.y = Math.round(Math.min(hi, Math.max(lo, lo + lane * (i + 0.5) + jitter)) * 10) / 10;
+      });
+  }
 }
 
 /**
