@@ -51,7 +51,12 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
 
   /* The same placement the scene uses, so the tour only ever stops on a fish
      that is actually on screen. */
-  const options = useMemo(() => ({ perHolding: 3, max: 40 }), []);
+  const options = useMemo(() => ({
+    perHolding: 3,
+    // Frame rate and legibility, not honesty: a phone held upright has a
+    // third of a TV's water to swim in, and forty lenses on it is a pile.
+    max: typeof innerWidth === 'number' && innerWidth < 700 ? 22 : 40,
+  }), []);
   const swimmers = useMemo(() => placeSwimmers(residents, options), [residents, options]);
   const stops = useMemo(() => {
     const on = new Set(swimmers.map((s) => s.resident.holding.id));
