@@ -1,0 +1,1109 @@
+/*
+ * The tank is a gallery - spec 069 (FR-G01, FR-G02, NFR-G01).
+ *
+ * Loaded LAST, after app.css, so it can lift the Drawer's surfaces without
+ * rewriting them: everything structural that app.css decides (layout, the
+ * catalog's windowing, the status vocabulary) is left alone, and this file
+ * changes how things look and move.
+ *
+ * Same contract as app.css: every colour, radius, duration and face is a
+ * token from tokens.css. Percentages and unitless factors are geometry, not
+ * design values, and are the only numbers written here.
+ *
+ * MOTION SAFETY. Every animation below is a transform or an opacity, so it
+ * runs on the compositor, and every one is stopped by the blanket
+ * reduced-motion rule in tokens.css. The scene adds its own rule at the end so
+ * that a still tank is a composed picture rather than every fish stacked at
+ * the point its animation happened to stop.
+ */
+
+/* ═══════════════════════════════════════════════════════════════════════
+   The ocean behind every screen
+   ═══════════════════════════════════════════════════════════════════════ */
+.ocean {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--ambient-opacity);
+}
+.ocean__rays {
+  position: absolute;
+  inset: -20% -40% 25% -40%;
+  background: repeating-linear-gradient(100deg,
+    transparent 0 5%, var(--ambient-ray) 6.5% 8.5%, transparent 10% 16%,
+    var(--ambient-ray) 17% 17.6%, transparent 18.5% 23%);
+  -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 85%);
+  mask-image: linear-gradient(180deg, black 0%, transparent 85%);
+  transform-origin: 50% 0;
+  transform: skewX(-4deg);
+}
+@keyframes ocean-rays {
+  from { transform: skewX(-7deg) translateX(-2%); }
+  to   { transform: skewX(7deg) translateX(2%); }
+}
+.ocean__caustic {
+  position: absolute;
+  inset: -30%;
+  background:
+    radial-gradient(closest-side, var(--ambient-caustic), transparent) 0 0 / 34% 26%,
+    radial-gradient(closest-side, var(--ambient-caustic), transparent) 17% 13% / 26% 20%;
+}
+/* Marine snow: one tile of dots, two layers at two speeds, each translated by
+   exactly its own tile height so the loop has no seam. */
+.ocean__snow {
+  position: absolute;
+  inset: 0 0 -60vh 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, var(--ambient-snow), transparent),
+    radial-gradient(1px 1px at 37% 62%, var(--ambient-snow), transparent),
+    radial-gradient(1.5px 1.5px at 68% 34%, var(--ambient-snow), transparent),
+    radial-gradient(1px 1px at 84% 80%, var(--ambient-snow), transparent),
+    radial-gradient(1px 1px at 52% 8%, var(--ambient-snow), transparent),
+    radial-gradient(1.5px 1.5px at 22% 88%, var(--ambient-snow), transparent);
+  background-size: 100% 60vh;
+  opacity: 0.55;
+}
+/*
+ * MEASURED, NOT ASSUMED (spec 069 review). With the rays, caustics and both
+ * snow layers all animating, a 1280x800 catalog scroll fell from 56-58fps to
+ * 31-35fps in a GPU-less Chromium; hiding the layer restored it. Only the
+ * near snow keeps moving - it is what reads as "in water" - and the rest is
+ * still light, which costs one paint.
+ */
+.ocean__snow--near {
+  background-size: 140% 60vh;
+  opacity: 0.8;
+  animation: ocean-snow calc(var(--aq-time) * 38) linear infinite;
+}
+@keyframes ocean-snow {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(0, -60vh, 0); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Type and surfaces
+   ═══════════════════════════════════════════════════════════════════════ */
+h1 {
+  font-family: var(--font-hud);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+  background: var(--gradient-title);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+/* The other two page titles in the app carry their own class and outrank the
+   bare h1, so they are named here or half the screens keep the old face. */
+.topbar__title,
+.specimen-name { font-family: var(--font-hud); letter-spacing: -0.01em; }
+
+/* Gradient text is paint, and High Contrast does not paint it. */
+@media (forced-colors: active) {
+  h1 { background: none; -webkit-text-fill-color: currentColor; }
+}
+
+.card,
+.prompt,
+.state {
+  background: var(--glass-highlight), var(--glass-bg);
+  border-color: color-mix(in srgb, var(--color-border) 60%, var(--glass-edge));
+}
+.card--raised { background: var(--glass-highlight), var(--glass-bg-strong); }
+
+/* Juice: every press answers. A spring back, not a linear shrink. */
+button, .btn, .cta, .chip {
+  transition:
+    transform var(--duration-press) var(--ease-spring),
+    background var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96); }
+
+.btn--primary,
+.cta:not(.cta--quiet) {
+  /* The solid colour stays under the gradient: it is what the contrast audit
+     measures, and what paints where gradients do not. */
+  background-color: var(--color-primary);
+  background-image: var(--gradient-primary);
+  box-shadow: var(--glow-primary);
+}
+.btn--primary:hover:not(:disabled),
+.cta:not(.cta--quiet):hover:not(:disabled) {
+  background-color: var(--color-primary);
+  background-image: var(--gradient-primary);
+  box-shadow: var(--glow-primary), var(--glow-soft);
+  filter: brightness(1.06);
+}
+.cta--quiet {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.chip[aria-pressed='true'] { box-shadow: var(--glow-soft); }
+
+/* Screens arrive rather than appear. `backwards`, never `both`: a transform
+   left on the screen root would become the containing block for every
+   position:fixed sheet inside it. */
+.app > * {
+  animation: screen-in var(--duration-enter) var(--ease-rise) backwards;
+}
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   The dock
+   ═══════════════════════════════════════════════════════════════════════ */
+.app {
+  padding-bottom: calc(var(--dock-height) + var(--dock-gap) + var(--space-6) + env(safe-area-inset-bottom));
+}
+.nav {
+  inset: auto var(--dock-gap) calc(var(--dock-gap) + env(safe-area-inset-bottom)) var(--dock-gap);
+  max-width: calc(var(--content-max) - var(--space-5));
+  height: var(--dock-height);
+  padding-bottom: 0;
+  border: var(--border-width) solid var(--glass-edge);
+  border-radius: var(--radius-window);
+  background: var(--glass-highlight), var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--elevation-raised);
+}
+.nav a { position: relative; transition: color var(--duration-fast) var(--ease-standard); }
+.nav a .nav__glyph { transition: transform var(--duration-base) var(--ease-spring); }
+.nav a[aria-current='page'] .nav__glyph { transform: translateY(-2px); }
+/* The current page: a lit dot under the label, so the state is a shape as
+   well as a colour (NFR-06). */
+.nav a[aria-current='page']:not(.nav__catch)::after {
+  content: '';
+  position: absolute;
+  bottom: var(--space-1);
+  width: var(--space-1); height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  box-shadow: var(--glow-soft);
+}
+.nav__catch .nav__glyph {
+  width: calc(var(--tap-min) + var(--space-2));
+  height: calc(var(--tap-min) + var(--space-2));
+  margin-top: calc(var(--space-5) * -1);
+  background-color: var(--color-primary);
+  background-image: var(--gradient-primary);
+  border: 3px solid var(--color-canvas);
+  box-shadow: var(--glow-primary);
+  position: relative;
+}
+/* A slow ring that says "this is the verb". Slow enough to be ambient. */
+.nav__catch .nav__glyph::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 2px solid var(--color-primary);
+  opacity: 0;
+  animation: catch-ping calc(var(--aq-time) * 3.2) var(--ease-standard) infinite;
+}
+@keyframes catch-ping {
+  0%   { transform: scale(1); opacity: 0.55; }
+  70%  { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Home: the collection as a progress ring
+   ═══════════════════════════════════════════════════════════════════════ */
+.hud {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.hud__text { min-width: 0; flex: 1; }
+.hud .home-hero__line {
+  font-family: var(--font-hud);
+  font-size: var(--size-lg);
+  line-height: 1.25;
+  font-weight: var(--weight-semibold);
+}
+/* Registered so the fill can be animated: it sweeps in on load and on each
+   new species, rather than snapping. */
+@property --ring-p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.ring {
+  transition: --ring-p calc(var(--duration-enter) * 3) var(--ease-rise);
+  animation: ring-in calc(var(--duration-enter) * 3) var(--ease-rise) backwards;
+  --ring-size: calc(var(--tap-min) * 2.3);
+  flex: 0 0 auto;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  /* A ring is a shape, not a theme value: the fieldbook's 3px pill would
+     square it off. */
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  position: relative;
+  background:
+    radial-gradient(closest-side, var(--color-canvas) 79%, transparent 80% 100%),
+    conic-gradient(from -90deg,
+      var(--color-accent) 0, var(--color-primary) calc(var(--ring-p) * 1turn),
+      color-mix(in srgb, var(--color-border-control) 45%, transparent) 0);
+  box-shadow: var(--glow-soft);
+}
+@keyframes ring-in {
+  from { --ring-p: 0; }
+}
+.ring__value {
+  font-family: var(--font-hud);
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--color-text);
+}
+.ring__label {
+  margin-top: var(--space-1);
+  font-size: var(--size-xs);
+  line-height: 1.15;
+  color: var(--color-muted);
+}
+
+/* The shelf of recent catches gets the lift a card in a hand gets. */
+.shelf-item .plate,
+.tile .plate {
+  transition: transform var(--duration-base) var(--ease-spring),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) {
+  .shelf-item:hover .plate,
+  .tile:hover .plate {
+    transform: translateY(-3px);
+    box-shadow: var(--elevation-raised), var(--glow-soft);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Tanks: each one a window onto water
+   ═══════════════════════════════════════════════════════════════════════ */
+.tankcard {
+  background: var(--glass-highlight), var(--glass-bg);
+  transition: transform var(--duration-base) var(--ease-spring),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) {
+  .tankcard:hover { transform: translateY(-2px); box-shadow: var(--elevation-raised), var(--glow-soft); }
+}
+.tankcard__art--empty {
+  position: relative;
+  overflow: hidden;
+  color: var(--scene-text-muted);
+  background:
+    radial-gradient(120% 80% at 50% -10%, var(--scene-water-top), transparent 70%),
+    linear-gradient(180deg, var(--scene-water-mid), var(--scene-water-deep));
+}
+.tankcard__art--empty::before {
+  content: '';
+  position: absolute;
+  inset: -20% -40%;
+  background: repeating-linear-gradient(100deg, transparent 0 10%, var(--scene-ray) 12% 16%, transparent 18% 28%);
+  animation: ocean-rays calc(var(--aq-time) * 9) var(--ease-swim) infinite alternate;
+}
+.tankcard__art--empty svg { position: relative; }
+.tankcard__show {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border-right: var(--border-width) var(--divider-style) var(--color-border);
+  color: var(--color-primary);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.tankcard__show:hover { background: var(--color-surface); }
+
+/* Resident tiles are gallery frames: they lift and catch the light. */
+.tank-tile {
+  background: var(--glass-highlight), var(--glass-bg);
+  transition: transform var(--duration-base) var(--ease-spring),
+    box-shadow var(--duration-base) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  a.tank-tile:hover,
+  .tank-tile--editable:hover { transform: translateY(-3px); box-shadow: var(--elevation-raised), var(--glow-soft); }
+}
+.stat {
+  background: var(--glass-highlight), var(--glass-bg);
+}
+.stat__value {
+  font-family: var(--font-hud);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   The aquarium scene
+   ═══════════════════════════════════════════════════════════════════════ */
+.aqscene {
+  --fw: var(--fish-w);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  color: var(--scene-text);
+  background: var(--scene-water-deep);
+}
+.aqscene--window {
+  --fw: var(--fish-w-window);
+  height: var(--window-h);
+  border-radius: var(--radius-window);
+  border: var(--border-width) solid var(--scene-glass-edge);
+  box-shadow: var(--elevation-raised), var(--glow-soft);
+}
+.aqscene--showcase { position: absolute; inset: 0; }
+
+.aqscene__water,
+.aqscene__rays,
+.aqscene__surface,
+.aqscene__haze,
+.aqscene__bubbles,
+.aqscene__snow,
+.aqscene__vignette { position: absolute; pointer-events: none; }
+
+.aqscene__water {
+  inset: 0;
+  background:
+    radial-gradient(130% 70% at 50% -12%, var(--scene-water-top) 0%, transparent 72%),
+    linear-gradient(180deg, var(--scene-water-top) 0%, var(--scene-water-mid) 48%, var(--scene-water-deep) 100%);
+}
+.aqscene__rays {
+  inset: -12% -30% 18% -30%;
+  background: repeating-linear-gradient(104deg,
+    transparent 0 4%, var(--scene-ray) 5% 7.5%, transparent 9% 14%,
+    var(--scene-ray) 15% 15.6%, transparent 16.5% 21%);
+  -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+  mask-image: linear-gradient(180deg, black 0%, transparent 80%);
+  transform-origin: 50% 0;
+  animation: ocean-rays calc(var(--aq-time) * 14) var(--ease-swim) infinite alternate;
+}
+/* The waterline: a bright band that ripples. */
+.aqscene__surface {
+  inset: 0 -10% auto -10%;
+  height: 6%;
+  background:
+    radial-gradient(closest-side, var(--scene-caustic), transparent) 0 0 / 9% 70% repeat-x,
+    radial-gradient(closest-side, var(--scene-caustic), transparent) 4.5% 30% / 6% 50% repeat-x,
+    linear-gradient(180deg, var(--scene-ray), transparent);
+  filter: blur(2px);
+  opacity: 0.7;
+  animation: aq-ripple calc(var(--aq-time) * 6) linear infinite;
+}
+@keyframes aq-ripple {
+  from { transform: translateX(0); }
+  to   { transform: translateX(9%); }
+}
+
+/* Depth planes. Each moves against the viewer's look by its own factor,
+   which is the whole trick of "inside" rather than "in front of". */
+.aqscene__plane {
+  position: absolute;
+  inset: 0 -6%;
+  pointer-events: none;
+  /* In container units of the scene, not % of the plane, so the staged
+     fish below can cancel its plane's move exactly. A plane is 112% wide. */
+  translate:
+    calc(var(--look-x, 0) * var(--shift, 1) * -1.12cqw)
+    calc(var(--look-y, 0) * var(--shift, 1) * -0.6cqh);
+  transition: translate calc(var(--duration-enter) * 1.5) var(--ease-rise);
+}
+/* The spotlit fish is locked on: it cancels its plane's parallax, so the
+   water moves around it and the look never pushes it under the placard. */
+.fish.is-staged {
+  translate:
+    calc(var(--look-x, 0) * var(--shift, 1) * 1.12cqw)
+    calc(var(--look-y, 0) * var(--shift, 1) * 0.6cqh);
+  transition: translate calc(var(--duration-enter) * 1.5) var(--ease-rise);
+}
+/* --look-x/y are set on the showcase and inherited: the scene must not
+   declare its own, or it would pin them to 0 and the planes never move.
+   Planes overscan 6% each side, more than the furthest opaque plane
+   travels (front: 5% of a plane 112% wide). The planes that carry no fish
+   overscan vertically too, so a raised bed never shows water beneath it. */
+.aqscene__plane--back,
+.aqscene__plane--bed,
+.aqscene__plane--front { inset: -4% -6%; }
+.aqscene__plane--back  { --shift: 0.8; }
+.aqscene__plane--far   { --shift: 1.6; }
+.aqscene__plane--mid   { --shift: 3; }
+.aqscene__plane--bed   { --shift: 3.4; }
+.aqscene__plane--front { --shift: 5; z-index: 1; }
+.aqscene__plane--near  { --shift: 6; z-index: 2; }
+
+.aqscene__haze {
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, var(--scene-haze) 55%, var(--scene-haze) 100%);
+}
+
+/* The sand bed and the light playing on it. */
+.aqscene__bed {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 20%;
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background:
+    radial-gradient(110% 120% at 50% 0%, var(--scene-sand) 0%, var(--scene-sand-deep) 75%);
+}
+.aqscene__caustics {
+  position: absolute;
+  inset: auto -10% 0 -10%;
+  height: 20%;
+  opacity: 0.55;
+  background:
+    radial-gradient(closest-side, var(--scene-caustic), transparent) 0 0 / 11% 34%,
+    radial-gradient(closest-side, var(--scene-caustic), transparent) 5% 17% / 8% 26%;
+  -webkit-mask-image: linear-gradient(180deg, transparent, black 30%);
+  mask-image: linear-gradient(180deg, transparent, black 30%);
+  animation: aq-caustics calc(var(--aq-time) * 11) linear infinite;
+}
+@keyframes aq-caustics {
+  from { transform: translateX(0) skewX(0deg); }
+  50%  { transform: translateX(-4%) skewX(6deg); }
+  to   { transform: translateX(-8%) skewX(0deg); }
+}
+
+/* Plants: drawn silhouettes, swaying from the root. */
+.plants { position: absolute; inset: 0; }
+.plant {
+  position: absolute;
+  bottom: 14%;
+  left: calc(var(--plant-x) * 1%);
+  width: 8cqmin;
+  height: calc((24 + var(--plant-h) * 9) * 1cqh);
+  transform-origin: 50% 100%;
+  opacity: var(--scene-plant-opacity);
+  animation: aq-sway calc(var(--plant-d) * var(--aq-time)) var(--ease-swim)
+    calc(var(--plant-t) * var(--aq-time)) infinite alternate;
+}
+.plant svg { display: block; width: 100%; height: 100%; fill: var(--scene-plant); }
+.plants--front .plant {
+  bottom: -3%;
+  width: 11cqmin;
+  height: calc((30 + var(--plant-h) * 10) * 1cqh);
+}
+.plants--front .plant svg { fill: var(--scene-plant-front); }
+@keyframes aq-sway {
+  from { transform: rotate(-4deg) skewX(-3deg); }
+  to   { transform: rotate(4deg) skewX(3deg); }
+}
+
+/* ── The fish ────────────────────────────────────────────────────────── */
+.fish {
+  --scale: 1;
+  --size: calc(var(--fw) * var(--scale));
+  position: absolute;
+  left: 0;
+  top: var(--y);
+  width: var(--size);
+  height: calc(var(--size) / 2.1);
+  margin-top: calc(var(--size) / -4.2);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  --track: calc(100cqw - var(--size));
+  --at-x0: calc(6cqw + var(--x0) * var(--track) / 100);
+  --at-x1: calc(6cqw + var(--x1) * var(--track) / 100);
+  --at-rest: calc(6cqw + var(--xs) * var(--track) / 100);
+  --tail-beat: 0.8;
+  will-change: transform;
+  animation: aq-swim calc(var(--dur) * var(--aq-time)) var(--ease-swim)
+    calc(var(--delay) * var(--aq-time)) infinite;
+}
+span.fish { cursor: default; pointer-events: none; }
+/* Photographed residents lead; a silhouette is a placeholder, so it is drawn
+   a little smaller than a pictured fish in the same plane. */
+.fish--ghost .fish__ghost { scale: 0.8; }
+/* A small far fish is still a fair target: the hit area grows to the tap
+   minimum without the picture growing with it. */
+button.fish::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--tap-min));
+  height: max(100%, var(--tap-min));
+  translate: -50% -50%;
+}
+/* A fish holding keyboard focus stops, so the ring is not a moving target. */
+.fish:focus-visible { animation-play-state: paused; z-index: 3; }
+.aqscene__plane--far  .fish { --scale: 0.55; --tail-beat: 0.6; }
+.aqscene__plane--mid  .fish { --scale: 0.78; --tail-beat: 0.8; }
+.aqscene__plane--near .fish { --scale: 1; --tail-beat: 1.05; }
+.aqscene__plane--far  .fish__body { filter: brightness(0.7) saturate(0.7); }
+.aqscene__plane--near .fish__body { filter: brightness(var(--fish-near-brightness)); }
+
+/*
+ * There and back across the VISIBLE track. The plane is 6% wider than the
+ * scene on each side (for parallax), so 6cqw puts 0 at the left wall, and
+ * (100cqw - size) is the room the fish has to move in. --x0/--x1 are 0-100 on
+ * that track; outside it the fish leaves the frame and returns.
+ *
+ * The turn is short (1.6% of a 17-48s lap, so 0.3-0.8s), keeps moving, and
+ * dips, so it reads as a U-turn and not a card being flipped.
+ */
+@keyframes aq-swim {
+  0%    { transform: translateX(var(--at-x0)) translateY(0) scaleX(1); }
+  49.2% { transform: translateX(var(--at-x1)) translateY(0) scaleX(1); }
+  50%   { transform: translateX(calc(var(--at-x1) + var(--size) * 0.12)) translateY(calc(var(--size) * 0.08)) scaleX(0.15); }
+  50.8% { transform: translateX(var(--at-x1)) translateY(0) scaleX(-1); }
+  99.2% { transform: translateX(var(--at-x0)) translateY(0) scaleX(-1); }
+  100%  { transform: translateX(calc(var(--at-x0) - var(--size) * 0.12)) translateY(calc(var(--size) * 0.08)) scaleX(0.15); }
+}
+.fish__bob {
+  position: absolute;
+  inset: 0;
+  animation: aq-bob calc(var(--bob) * var(--aq-time)) var(--ease-swim)
+    calc(var(--delay) * var(--aq-time)) infinite alternate;
+}
+/* A slow drift up and down, on each fish's own period, so paths curve and
+   cross rather than running on rails. Small enough to stay in the band. */
+@keyframes aq-bob {
+  from { transform: translateY(-1.8cqh) rotate(-2.5deg); }
+  to   { transform: translateY(1.8cqh) rotate(2.5deg); }
+}
+
+/* Fins take the species' own plate hue, so a tank of different fish is a
+   tank of different colours even from across the room. */
+.fish__tail,
+.fish__fin {
+  position: absolute;
+  background: linear-gradient(90deg,
+    oklch(var(--fish-fin-l) var(--fish-fin-c) var(--plate-h) / 0.2),
+    oklch(var(--fish-fin-l) var(--fish-fin-c) var(--plate-h) / 0.9));
+}
+.fish__tail {
+  top: 14%;
+  bottom: 14%;
+  left: -22%;
+  width: 30%;
+  clip-path: polygon(0 0, 100% 40%, 100% 60%, 0 100%, 26% 50%);
+  transform-origin: 100% 50%;
+  animation: aq-tail calc(var(--aq-time) * var(--tail-beat)) var(--ease-swim)
+    calc(var(--delay) * var(--aq-time)) infinite alternate;
+}
+@keyframes aq-tail {
+  from { transform: skewY(-14deg) scaleX(1); }
+  to   { transform: skewY(14deg) scaleX(0.86); }
+}
+.fish__fin {
+  top: -15%;
+  left: 34%;
+  width: 34%;
+  height: 26%;
+  clip-path: polygon(0 100%, 30% 0, 100% 100%);
+  opacity: 0.85;
+}
+.fish__body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: oklch(clamp(var(--plate-l-min), var(--plate-l), var(--plate-l-max)) var(--plate-c) var(--plate-h));
+  -webkit-mask-image: radial-gradient(closest-side, black var(--fish-feather), transparent 100%);
+  mask-image: radial-gradient(closest-side, black var(--fish-feather), transparent 100%);
+  transition: transform var(--duration-base) var(--ease-spring),
+    box-shadow var(--duration-base) var(--ease-standard),
+    opacity var(--duration-base) var(--ease-standard);
+}
+.fish__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* No picture: a silhouette, never a pebble. The fish exists and is drawn as
+   a fish; what it looks like is not known, so nothing pretends to say. */
+.fish--ghost .fish__body,
+.fish--ghost .fish__tail,
+.fish--ghost .fish__fin,
+.fish--ghost .fish__sheen { display: none; }
+.fish__ghost {
+  position: absolute;
+  inset: -10% -18% -10% -24%;
+  width: auto;
+  height: auto;
+  fill: oklch(0.55 0.06 var(--plate-h) / 0.55);
+  stroke: oklch(0.85 0.06 var(--plate-h) / 0.5);
+  stroke-width: 1.2;
+}
+.fish--ghost.is-selected .fish__ghost { fill: oklch(0.72 0.09 var(--plate-h) / 0.9); }
+/* Glass over the photograph: a lit top edge and a shaded belly. */
+.fish__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(60% 42% at 42% 16%, var(--scene-sheen), transparent 70%);
+  box-shadow: inset 0 -10px 18px -8px var(--scene-shade);
+  pointer-events: none;
+}
+
+/* The lens is feathered, so a box-shadow ring would be masked away. A
+   drop-shadow follows the visible shape instead - lens and fins together. */
+.fish:focus-visible { box-shadow: none; }
+.fish:focus-visible .fish__bob {
+  filter: drop-shadow(0 0 2px var(--color-canvas)) drop-shadow(0 0 3px var(--color-primary)) drop-shadow(0 0 3px var(--color-primary));
+}
+
+/* Selected: it stops, comes forward and lights up; the rest of the tank
+   steps back. The ring is a shape, not only a colour (NFR-06). */
+/* Selected fish keep finning while they hover: only the lap is paused (and
+   the staged copy is glided to centre by the scene - see AquariumScene). */
+.fish.is-selected { animation-play-state: paused; z-index: 3; }
+.aqscene__plane:has(.fish.is-selected) { z-index: 4; }
+.fish.is-selected .fish__bob {
+  filter: drop-shadow(0 0 2px var(--scene-text)) drop-shadow(0 0 2px var(--scene-text))
+    drop-shadow(0 0 22px oklch(0.82 0.12 var(--plate-h) / 0.9));
+}
+.fish.is-selected { --lens: 1.18; }
+.fish.is-selected .fish__body { transform: scale(var(--lens)); --fish-feather: 80%; }
+/* On a phone the stage is small: the spotlit lens is drawn larger so the
+   fish, not its photograph's background, is what reads. */
+@media (max-width: 700px) {
+  .fish.is-selected { --lens: 1.5; }
+}
+.aqscene:has(.fish.is-selected) .fish:not(.is-selected) .fish__body { opacity: 0.45; }
+
+/* ── Bubbles and snow ─────────────────────────────────────────────────── */
+.aqscene__bubbles { inset: 0; z-index: 2; }
+.aqscene__bubble {
+  position: absolute;
+  bottom: 10%;
+  left: calc(var(--bx) * 1%);
+  width: calc(var(--bs) * 2.4cqmin);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, var(--scene-text) 0 12%, var(--scene-bubble) 30%, transparent 70%);
+  box-shadow: inset 0 0 0 1px var(--scene-bubble);
+  opacity: 0;
+  animation: aq-rise calc(var(--bd) * var(--aq-time)) linear calc(var(--bt) * var(--aq-time)) infinite;
+}
+@keyframes aq-rise {
+  0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  10%  { opacity: 0.9; }
+  50%  { transform: translate(1.2cqw, -40cqh) scale(1); }
+  78%  { opacity: 0.6; }
+  100% { transform: translate(-0.8cqw, -66cqh) scale(1.15); opacity: 0; }
+}
+.aqscene__snow {
+  inset: 0 0 -100% 0;
+  z-index: 2;
+  background-image:
+    radial-gradient(1.5px 1.5px at 10% 12%, var(--scene-bubble), transparent),
+    radial-gradient(1px 1px at 30% 44%, var(--scene-bubble), transparent),
+    radial-gradient(2px 2px at 58% 22%, var(--scene-bubble), transparent),
+    radial-gradient(1px 1px at 76% 66%, var(--scene-bubble), transparent),
+    radial-gradient(1.5px 1.5px at 90% 36%, var(--scene-bubble), transparent),
+    radial-gradient(1px 1px at 46% 84%, var(--scene-bubble), transparent);
+  background-size: 100% 50%;
+  opacity: 0.5;
+  animation: aq-snow calc(var(--aq-time) * 40) linear infinite;
+}
+@keyframes aq-snow {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-50%); }
+}
+.aqscene__vignette {
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(125% 95% at 50% 45%, transparent 55%, var(--scene-shade) 100%);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   The aquarium window (FR-G02)
+   ═══════════════════════════════════════════════════════════════════════ */
+.aqwindow { margin-bottom: var(--space-1); }
+/* On a wide screen the window is allowed out of the reading column: it is a
+   picture, not a paragraph, and a 1280px screen was mostly margin. Margins,
+   not a transform, so nothing inside gains a containing block. */
+@media (min-width: 900px) {
+  .aqwindow {
+    --aq-wide: min(var(--window-wide-max), calc(100vw - var(--space-6) * 2));
+    margin-inline: calc((100% - var(--aq-wide)) / 2);
+  }
+  .aqwindow .aqscene--window { height: var(--window-h-wide); }
+}
+.aqwindow__hud {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  pointer-events: none;
+  background:
+    radial-gradient(70% 55% at 0% 0%, var(--scene-scrim), transparent 100%),
+    linear-gradient(180deg,
+      var(--scene-scrim-strong) 0%, var(--scene-scrim-soft) 34%, transparent 50%,
+      transparent 62%, var(--scene-scrim-strong) 100%);
+}
+.aqwindow__hud > * { pointer-events: auto; }
+.aqwindow__lead { margin-bottom: var(--space-2); align-self: flex-start; }
+/* The name sits on glass, not on bare water. Measured in review: with only
+   a scrim and a text-shadow, a pale fish under the title took it to 1.6:1.
+   On the same plate the chips use it cannot drop below the plate's own
+   ratio, whatever swims behind. */
+.aqwindow__title,
+.showcase__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--scene-glass-strong);
+  border: var(--border-width) solid var(--scene-glass-edge);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+.aqwindow__eyebrow {
+  font-size: var(--size-xs);
+  font-weight: var(--weight-medium);
+  color: var(--scene-text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.aqwindow__name {
+  margin: 0;
+  font-size: var(--size-3xl);
+  line-height: 1.05;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--scene-text);
+  text-shadow: 0 2px 18px var(--scene-shade);
+  overflow-wrap: anywhere;
+}
+.aqwindow__meta {
+  margin: 0;
+  font-size: var(--size-sm);
+  color: var(--scene-text-muted);
+  text-shadow: 0 1px 8px var(--scene-shade);
+}
+.aqwindow__foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.aqwindow__chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* Glass on water: a dark scrim that blurs what swims behind it. */
+.hudchip,
+.glassbtn,
+.showcase__tool,
+.showcase__hint,
+.placard {
+  color: var(--scene-text);
+  background: var(--scene-glass);
+  border: var(--border-width) solid var(--scene-glass-edge);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+.hudchip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-sm);
+  color: var(--scene-text-muted);
+}
+.hudchip b {
+  font-family: var(--font-hud);
+  font-weight: var(--weight-semibold);
+  color: var(--scene-text);
+}
+.glassbtn {
+  min-height: var(--tap-min);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-sm);
+}
+:where(.glassbtn, .showcase__tool, .placard__btn, .placard__close):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--scene-glass) 70%, var(--scene-text) 12%);
+}
+.aqwindow__go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-hud);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+  background-image: var(--gradient-primary);
+  box-shadow: var(--glow-primary);
+}
+.aqwindow__go:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  background-image: var(--gradient-primary);
+  box-shadow: var(--glow-primary), var(--glow-soft);
+  filter: brightness(1.08);
+}
+
+/* The shared page keeps the keeper's real photograph, now under the window. */
+.sharedtank__real { margin: 0; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Showcase mode (FR-G01)
+   ═══════════════════════════════════════════════════════════════════════ */
+/* Nothing behind a showcase is visible, so nothing behind it is painted:
+   the tank page's own window scene and the ambient ocean otherwise keep
+   animating under a full-screen layer. visibility, not display, so the page
+   keeps its layout and scroll position for when the showcase closes. */
+body:has(> .showcase) #root { visibility: hidden; }
+
+.showcase {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--scene-water-deep);
+  color: var(--scene-text);
+  animation: showcase-in calc(var(--duration-enter) * 1.4) var(--ease-rise) backwards;
+}
+@keyframes showcase-in {
+  from { opacity: 0; transform: scale(1.04); }
+}
+.showcase__top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-6);
+  background:
+    radial-gradient(60% 120% at 0% 0%, var(--scene-scrim), transparent 100%),
+    linear-gradient(180deg, var(--scene-scrim-strong), transparent);
+  transition: opacity calc(var(--duration-enter) * 1.5) var(--ease-standard),
+    transform calc(var(--duration-enter) * 1.5) var(--ease-standard);
+}
+.showcase__title { min-width: 0; flex: 0 1 auto; }
+.showcase__eyebrow {
+  font-size: var(--size-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--scene-text-muted);
+}
+.showcase__name {
+  margin: 0;
+  font-family: var(--font-hud);
+  font-size: clamp(var(--size-xl), 6vw, var(--size-hero));
+  font-weight: var(--weight-semibold);
+  line-height: 1.05;
+  color: var(--scene-text);
+  text-shadow: 0 2px 22px var(--scene-shade);
+  overflow-wrap: anywhere;
+}
+.showcase__caption { font-size: var(--size-sm); color: var(--scene-text-muted); white-space: nowrap; }
+.showcase__tools { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+.showcase__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-sm);
+}
+.showcase__tool[aria-pressed='true'] { box-shadow: var(--glow-soft); border-color: var(--color-primary); }
+.showcase__tool--icon { width: var(--tap-min); padding: 0; justify-content: center; }
+
+/* Idle: the tank is the whole screen. Anything focused keeps the chrome. */
+/* The dialog takes focus itself when opened by pointer; it draws no ring. */
+.showcase:focus { outline: none; }
+
+.showcase.is-idle:not(:has(:focus-visible)) .showcase__top {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+.showcase.is-idle:not(:has(:focus-visible)) { cursor: none; }
+
+.showcase__hint,
+.showcase__empty {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  z-index: 5;
+  translate: -50% 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-sm);
+  white-space: nowrap;
+}
+.showcase__hint { animation: hint-breathe calc(var(--aq-time) * 3) var(--ease-swim) infinite alternate; }
+.showcase.is-idle .showcase__hint { opacity: 0; animation: none; transition: opacity var(--duration-enter) var(--ease-standard); }
+@keyframes hint-breathe {
+  from { opacity: 0.65; }
+  to   { opacity: 1; }
+}
+.showcase__empty {
+  white-space: normal;
+  width: min(30rem, calc(100% - var(--space-6)));
+  text-align: center;
+  border-radius: var(--radius-card);
+  color: var(--scene-text);
+  background: var(--scene-glass);
+  border: var(--border-width) solid var(--scene-glass-edge);
+}
+
+/* The placard: a museum label, docked where a thumb can reach it. */
+.placard {
+  position: absolute;
+  left: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  z-index: 6;
+  width: min(26rem, calc(100% - var(--space-6)));
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-radius: var(--radius-window);
+  background: var(--glass-highlight), var(--scene-glass);
+  box-shadow: var(--elevation-raised);
+  animation: placard-in var(--duration-enter) var(--ease-spring) backwards;
+}
+.placard::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-primary);
+}
+@keyframes placard-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+}
+.placard__index {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  font-size: var(--size-xs);
+  color: var(--scene-text-muted);
+}
+.placard__name {
+  margin: 0 var(--space-6) var(--space-1) 0;
+  font-family: var(--font-hud);
+  font-size: var(--size-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  color: var(--scene-text);
+}
+.placard__sci { margin: 0 0 var(--space-3); color: var(--scene-text-muted); }
+.placard__facts {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.placard__facts li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: var(--border-width) solid var(--scene-glass-edge);
+  font-size: var(--size-xs);
+  color: var(--scene-text);
+}
+.placard__actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.placard__btn,
+.placard__close {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--scene-text);
+  background: transparent;
+  border: var(--border-width) solid var(--scene-glass-edge);
+}
+.placard__btn { font-size: var(--size-lg); line-height: 1; }
+.placard__close { margin-left: auto; }
+.placard__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  color: var(--scene-text);
+  font-size: var(--size-sm);
+  text-underline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .fish.is-selected .fish__bob,
+  .fish:focus-visible .fish__bob { filter: none; outline: 3px solid Highlight; outline-offset: 2px; }
+}
+
+/* A tablet propped by the tank, or a TV across the room: the label is read
+   from a sofa, not from arm's length. */
+@media (min-width: 1600px) {
+  .placard { width: min(40rem, calc(100% - var(--space-6))); padding: var(--space-5) var(--space-5) var(--space-4); }
+  .placard__name { font-size: var(--size-3xl); }
+  .placard__sci { font-size: var(--size-xl); }
+  .placard__facts li { font-size: var(--size-md); padding: var(--space-2) var(--space-4); }
+  .placard__index, .placard__link { font-size: var(--size-md); }
+  .showcase__tool, .showcase__caption, .showcase__hint { font-size: var(--size-md); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Stillness (FR-R04)
+   ═══════════════════════════════════════════════════════════════════════
+   The blanket rule stops every animation after 1ms, which would leave each
+   fish wherever its keyframes end - all of them at x0, nose to the left wall.
+   A still tank is composed instead: every fish at its own resting place. */
+@media (prefers-reduced-motion: reduce) {
+  .aqscene .fish {
+    animation: none !important;
+    transform: translateX(var(--at-rest));
+  }
+  .aqscene__bubble { animation: none !important; opacity: 0.6; transform: translateY(-30cqh); }
+  .aqscene__plane { transition: none; }
+}
+[data-reduced-motion='true'] .aqscene .fish {
+  animation: none !important;
+  transform: translateX(var(--at-rest));
+}
+[data-reduced-motion='true'] .aqscene__bubble {
+  animation: none !important;
+  opacity: 0.6;
+  transform: translateY(-30cqh);
+}
+[data-reduced-motion='true'] .aqscene__plane { transition: none; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .hudchip, .glassbtn, .showcase__tool, .showcase__hint, .placard, .nav, .cta--quiet {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .hudchip, .glassbtn, .showcase__tool, .showcase__hint, .placard { background: var(--scene-water-deep); }
+}

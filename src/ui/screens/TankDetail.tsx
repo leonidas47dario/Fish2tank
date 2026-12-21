@@ -15,9 +15,9 @@
  * because the public shared page renders the very same components. This file
  * keeps everything that writes, and supplies what a tap should do.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '@/data/db';
 import {
   adjustHoldingQuantity, clearTankPhoto, deleteTank, moveHolding, planDeleteTank, recordDeath,
@@ -33,11 +33,23 @@ import { tankFormPatch } from '@/domain/tank-form';
 import { TankViewer, type ViewerResident } from '../components/tank/TankViewer';
 import { useTankResidents, useWhoLivedHere } from '../hooks';
 import { WhoLivedHere } from '../components/WhoLivedHere';
+import { AquariumWindow } from '../components/showcase/AquariumWindow';
 
 export default function TankDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  /* Spec 069: `?showcase` is the tank list's one-tap way in. Read once. */
+  const [params, setParams] = useSearchParams();
+  const [startShowing] = useState(() => params.has('showcase'));
+  /* Dropped from the URL at once, in a LAYOUT effect: those all run before
+     any passive effect, so the param is gone before the showcase pushes its
+     own history entry. Left in place, Back from a page the showcase opened
+     would land on `?showcase` and open it again. */
+  useLayoutEffect(() => {
+    if (params.has('showcase')) setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const data = useTankResidents(id);
   const allTanks = useLiveQuery(() => db.aquariums.toArray(), []);
   /* Spec 048. Hooks before the early returns, always - React counts them per
@@ -52,17 +64,22 @@ export default function TankDetail() {
 
   return (
     <div className="stack">
-      <button type="button" className="btn--ghost" style={{ alignSelf: 'flex-start' }} onClick={() => navigate('/tanks')}>
-        ← All tanks
-      </button>
-
-      <header className="stack">
-        <h1 style={{ marginBottom: 0 }}>{aquarium.name}</h1>
-        <p className="muted small data" style={{ marginBottom: 0 }}>
-          {aquarium.volume ? formatVolume(aquarium.volume) : 'volume unrecorded'}
-          {' · '}{stats.fish} fish · {stats.species} species
-        </p>
-      </header>
+      {/* Spec 069, FR-G02. The header IS the tank now: the residents swim
+          through it, and it is the one door into showcase mode. The back
+          link, name and volume line it replaced all live inside it. */}
+      <AquariumWindow
+        tankName={aquarium.name}
+        residents={residents}
+        stats={stats}
+        meta={aquarium.volume ? formatVolume(aquarium.volume) : 'volume unrecorded'}
+        speciesHref={(r) => (r.speciesId ? `/species/${r.speciesId}` : undefined)}
+        startShowing={startShowing}
+        leading={(
+          <button type="button" className="glassbtn" onClick={() => navigate('/tanks')}>
+            ← All tanks
+          </button>
+        )}
+      />
 
       {/* One switch, not two tabs.
 ​

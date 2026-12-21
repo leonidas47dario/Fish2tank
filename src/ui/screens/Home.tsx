@@ -10,11 +10,12 @@
  * is gone, because the app's own name is the one fact the person holding the
  * phone already has.
  */
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery, useObservable } from 'dexie-react-hooks';
 import { db } from '@/data/db';
 import { readMediaBlob } from '@/data/media/read';
-import { CATALOG_BY_SPECIES, portraitAsset } from '@/data/catalog';
+import { CATALOG, CATALOG_BY_SPECIES, portraitAsset } from '@/data/catalog';
 import { formatVolume } from '@/domain/units';
 import type { Id } from '@/domain/types';
 import { LOCAL_PROFILE_ID } from '@/data/profile';
@@ -45,6 +46,28 @@ export default function Home() {
       specimens.filter((s) => s.identityStatus === 'user-confirmed').map((s) => s.speciesId),
     ).size;
   }, []);
+
+  /*
+   * Spec 069. Species in the collection: every species you have confirmed a
+   * catch of OR keep a fish of today. Both are real, and the union is what a
+   * collector means by "how many have I got" - the ring read 0 to a keeper
+   * with 136 fish when it counted confirmed catches alone.
+   */
+  const collected = useLiveQuery(async () => {
+    const ids = new Set<string>();
+    (await db.specimens.toArray()).forEach((sp) => {
+      if (sp.identityStatus === 'user-confirmed' && sp.speciesId) ids.add(sp.speciesId);
+    });
+    return { specimens: ids };
+  }, []);
+  const keptSpecies = new Set(
+    (tanks ?? [])
+      .filter(({ aquarium }) => aquarium.status !== 'retired')
+      .flatMap((t) => t.residents.map((r) => r.holding.speciesId).filter((x): x is string => Boolean(x))),
+  );
+  const collectedCount = collected === undefined || tanks === undefined
+    ? undefined
+    : new Set([...collected.specimens, ...keptSpecies]).size;
 
   const nameOf = (speciesId?: string) =>
     (speciesId ? species?.find((s) => s.id === speciesId)?.commonName : undefined)
@@ -102,8 +125,13 @@ export default function Home() {
           vitest only collects .ts - branching copy belongs somewhere it can
           be tested.
         */}
-        <h1 className="home-hero__line">{heading}</h1>
-        <p className="home-hero__sub">{sub}</p>
+        <div className="hud">
+          <CollectionRing collected={collectedCount} total={CATALOG_SIZE} />
+          <div className="hud__text">
+            <h1 className="home-hero__line">{heading}</h1>
+            <p className="home-hero__sub">{sub}</p>
+          </div>
+        </div>
       </header>
 
       <div className="pad">
@@ -219,6 +247,45 @@ export default function Home() {
  * and never revoked it - once per shelf item, again on every write to `media`
  * or `blobs`. It now yields the blob and lets `useBlobUrl` own the URL.
  */
+/** Every species the bundled catalog knows: the denominator a keeper is collecting toward. */
+const CATALOG_SIZE = CATALOG.species.length;
+
+/** Real counts a collector is plausibly heading for next. */
+const MILESTONES = [5, 10, 25, 50, 100, 250, 500, 1000];
+
+/**
+ * Spec 069, NFR-G01. The collection as a game's progress ring.
+ *
+ * The ring fills toward the NEXT MILESTONE rather than toward the whole
+ * catalog: 47 of 2,154 is 2% of a ring, a sliver that never visibly moves,
+ * and a progress bar that cannot move rewards nothing. Every number on it is
+ * real - species you have, the milestone you are heading for, and the
+ * catalog's size, which stays in the label. Until the count has loaded the
+ * ring is empty and says nothing, rather than drawing a zero that is not yet
+ * true.
+ */
+function CollectionRing({ collected, total }: { collected: number | undefined; total: number }) {
+  const goal = collected === undefined
+    ? undefined
+    : MILESTONES.find((m) => m > collected) ?? total;
+  const share = collected === undefined || !goal ? 0 : Math.min(1, collected / goal);
+  return (
+    <div
+      className="ring"
+      style={{ '--ring-p': share } as CSSProperties}
+      role="img"
+      aria-label={collected === undefined
+        ? 'Loading your collection'
+        : `${collected} species collected. Next milestone ${goal}. The catalog holds ${total.toLocaleString()}.`}
+    >
+      <span className="ring__value" aria-hidden="true">{collected ?? '–'}</span>
+      <span className="ring__label" aria-hidden="true">
+        collected<br />next <span className="data">{goal ?? '–'}</span>
+      </span>
+    </div>
+  );
+}
+
 function SpecimenPlate({ specimenId, speciesId }: { specimenId: Id; speciesId?: Id }) {
   const blob = useLiveQuery(async () => {
     const media = (await db.media.where('specimenIds').equals(specimenId).toArray())

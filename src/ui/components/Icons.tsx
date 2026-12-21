@@ -53,6 +53,12 @@ export { GoogleLogoIcon } from '@phosphor-icons/react/dist/csr/GoogleLogo';
 export { ShareNetworkIcon } from '@phosphor-icons/react/dist/csr/ShareNetwork';
 export { HeartIcon } from '@phosphor-icons/react/dist/csr/Heart';
 export { LinkIcon } from '@phosphor-icons/react/dist/csr/Link';
+/* Spec 069: showcase mode's controls. */
+export { PlayIcon } from '@phosphor-icons/react/dist/csr/Play';
+export { PauseIcon } from '@phosphor-icons/react/dist/csr/Pause';
+export { ArrowsOutIcon } from '@phosphor-icons/react/dist/csr/ArrowsOut';
+export { ArrowsInIcon } from '@phosphor-icons/react/dist/csr/ArrowsIn';
+export { SparkleIcon } from '@phosphor-icons/react/dist/csr/Sparkle';
 
 /**
  * The one stroke weight, everywhere.

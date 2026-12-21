@@ -19,7 +19,7 @@ import { formatVolume } from '@/domain/units';
 import type { Aquarium, AquariumKind } from '@/domain/types';
 import { useTankSummaries } from '../hooks';
 import ShareSheet from '../components/ShareSheet';
-import { ShareNetworkIcon } from '../components/Icons';
+import { FishIcon, PlayIcon, ShareNetworkIcon } from '../components/Icons';
 
 export default function Tanks() {
   const tanks = useTankSummaries();
@@ -209,7 +209,10 @@ function TankCard({ aquarium, stats, photoUrl }: {
         <span className="tankcard__art">
           {photoUrl
             ? <img src={photoUrl} alt="" loading="lazy" />
-            : <span className="tankcard__art--empty" aria-hidden="true">🐟</span>}
+            // Spec 069: an unphotographed tank is a window onto water, not an
+            // emoji. The fish glyph says what is behind it without inventing
+            // what any of them look like.
+            : <span className="tankcard__art--empty" aria-hidden="true"><FishIcon size={28} weight="fill" /></span>}
         </span>
         <span className="tankcard__body">
           <strong className="tankcard__name">{aquarium.name}</strong>
@@ -250,6 +253,18 @@ function TankCard({ aquarium, stats, photoUrl }: {
       {/* Outside the link, so choosing a photo never navigates away mid-pick.
           The share control follows the same rule for the same reason. */}
       <div className="row tankcard__actions">
+        {/* Spec 069: the gallery is one tap from the wall of tanks, not two.
+            Only where there is somebody to show. */}
+        {stats.fish > 0 && (
+          <Link
+            to={`/tanks/${aquarium.id}?showcase`}
+            className="tankcard__show"
+            aria-label={`Showcase ${aquarium.name}`}
+          >
+            <PlayIcon size={16} weight="fill" aria-hidden="true" />
+            <span>Showcase</span>
+          </Link>
+        )}
         <button
           type="button"
           className="tankcard__photo-btn btn--ghost"

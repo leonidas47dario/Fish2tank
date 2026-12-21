@@ -17,6 +17,7 @@ import AuthGate from './ui/components/AuthGate';
 import AutoMediaSync from './ui/components/AutoMediaSync';
 import AutoRepublish from './ui/components/AutoRepublish';
 import ProfileButton from './ui/components/ProfileButton';
+import { OceanBackdrop } from './ui/components/ocean/OceanBackdrop';
 import {
   CameraIcon, DropIcon, HouseIcon, NotePencilIcon, SquaresFourIcon,
 } from './ui/components/Icons';
@@ -49,10 +50,15 @@ const DESTINATIONS = [
  */
 export default function App() {
   return (
-    <Routes>
-      <Route path="/share/:token" element={<SharedTank />} />
-      <Route path="/*" element={<GatedApp />} />
-    </Routes>
+    <>
+      {/* Spec 069. Behind everything, the public page included: a guest
+          arriving at a shared tank should arrive underwater too. */}
+      <OceanBackdrop />
+      <Routes>
+        <Route path="/share/:token" element={<SharedTank />} />
+        <Route path="/*" element={<GatedApp />} />
+      </Routes>
+    </>
   );
 }
 
