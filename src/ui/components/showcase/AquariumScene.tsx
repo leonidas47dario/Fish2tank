@@ -209,8 +209,19 @@ function Fish({ swimmer, onSelect, selected, staged, copy }: {
   );
 }
 
+/** A token's raw value, read from the stylesheet so src/ui names no value itself. */
+function tokenRaw(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+/** A px length token, e.g. a --space-*. */
+function token(name: string): number {
+  const n = parseFloat(tokenRaw(name));
+  return Number.isNaN(n) ? 0 : n;
+}
+
 /** A duration token, read from the stylesheet so src/ui names no time itself. */
-function tokenMs(name: string): number {
+export function tokenMs(name: string): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const n = parseFloat(raw);
   if (Number.isNaN(n)) return 0;
@@ -269,7 +280,7 @@ function useStage(ref: React.RefObject<HTMLElement>, staged: boolean, depth: Swi
       const left = x - 0.06 * W - (el.offsetWidth * (f - 1)) / 2;
       const overlapsX = left < placard.offsetLeft + placard.offsetWidth && left + size > placard.offsetLeft;
       // A wider margin on a phone, where the lens sits closest to the card.
-      const clear = placard.offsetTop - (W < 700 ? 20 : 12);
+      const clear = placard.offsetTop - token(W < 700 ? '--space-5' : '--space-3');
       if (overlapsX && bottom > clear) dy = clear - bottom;
     }
 
@@ -277,7 +288,7 @@ function useStage(ref: React.RefObject<HTMLElement>, staged: boolean, depth: Swi
       || document.documentElement.dataset.reducedMotion === 'true';
     const to = `translateX(${x}px) translateY(${dy}px) scale(${f})`;
     const glide = tokenMs('--duration-enter') * 1.6;
-    const easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const easing = tokenRaw('--ease-rise') || 'ease-out';
     const on = el.animate([{ transform: from }, { transform: to }], {
       duration: reduced ? 0 : glide, easing, fill: 'forwards',
     });

@@ -229,6 +229,9 @@
   /* Motion with intent. Juice is short; water is slow. */
   --duration-press: 90ms;
   --duration-enter: 420ms;
+  /* Showcase (spec 069): chrome lingers this long after the last touch; a tour stop lasts this long. */
+  --showcase-idle: 3500ms;
+  --showcase-dwell: 7000ms;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-swim: cubic-bezier(0.45, 0, 0.55, 1);
   /* Scene timings arrive from the component as unitless factors and are

@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { forDisplay, AGGRESSION_LABEL } from '@/domain/tank-stats';
-import { AquariumScene } from './AquariumScene';
+import { AquariumScene, tokenMs } from './AquariumScene';
 import { placeSwimmers, ZONE_WORDS, type Swimmer } from './swimmers';
 import type { ViewerResident } from '../tank/TankViewer';
 import { usePrefersReducedMotion } from '@/theme/ThemeProvider';
@@ -36,9 +36,6 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true);
 }
 
-/** How long the chrome stays after the last touch, and a tour stop lasts. */
-const IDLE_MS = 3500;
-const TOUR_MS = 7000;
 
 export interface ShowcaseProps {
   tankName: string;
@@ -218,7 +215,7 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
   const wake = useCallback(() => {
     setIdle(false);
     window.clearTimeout(idleTimer.current);
-    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+    idleTimer.current = window.setTimeout(() => setIdle(true), tokenMs('--showcase-idle'));
   }, []);
   useEffect(() => {
     wake();
@@ -264,7 +261,7 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
   useEffect(() => {
     if (!touring || stops.length === 0) return;
     if (!selected) step(1);
-    const t = window.setInterval(() => step(1), TOUR_MS);
+    const t = window.setInterval(() => step(1), tokenMs('--showcase-dwell'));
     return () => window.clearInterval(t);
   }, [touring, stops.length, step, selected]);
 
