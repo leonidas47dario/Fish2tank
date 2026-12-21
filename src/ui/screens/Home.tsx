@@ -10,11 +10,12 @@
  * is gone, because the app's own name is the one fact the person holding the
  * phone already has.
  */
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery, useObservable } from 'dexie-react-hooks';
 import { db } from '@/data/db';
 import { readMediaBlob } from '@/data/media/read';
-import { CATALOG_BY_SPECIES, portraitAsset } from '@/data/catalog';
+import { CATALOG, CATALOG_BY_SPECIES, portraitAsset } from '@/data/catalog';
 import { formatVolume } from '@/domain/units';
 import type { Id } from '@/domain/types';
 import { LOCAL_PROFILE_ID } from '@/data/profile';
@@ -102,8 +103,13 @@ export default function Home() {
           vitest only collects .ts - branching copy belongs somewhere it can
           be tested.
         */}
-        <h1 className="home-hero__line">{heading}</h1>
-        <p className="home-hero__sub">{sub}</p>
+        <div className="hud">
+          <CollectionRing met={metCount} total={CATALOG_SIZE} />
+          <div className="hud__text">
+            <h1 className="home-hero__line">{heading}</h1>
+            <p className="home-hero__sub">{sub}</p>
+          </div>
+        </div>
       </header>
 
       <div className="pad">
@@ -219,6 +225,33 @@ export default function Home() {
  * and never revoked it - once per shelf item, again on every write to `media`
  * or `blobs`. It now yields the blob and lets `useBlobUrl` own the URL.
  */
+/** Every species the bundled catalog knows: the denominator a keeper is collecting toward. */
+const CATALOG_SIZE = CATALOG.species.length;
+
+/**
+ * Spec 069, NFR-G01. The collection as a game's progress ring.
+ *
+ * Both numbers are real - species you have confirmed against every species the
+ * catalog holds - so this is the existing "species met" figure given a shape,
+ * not a score invented to make the screen feel like a game. Until the count
+ * has loaded the ring is empty and says nothing, rather than drawing a zero
+ * that is not yet true.
+ */
+function CollectionRing({ met, total }: { met: number | undefined; total: number }) {
+  const share = met === undefined || total === 0 ? 0 : Math.min(1, met / total);
+  return (
+    <div
+      className="ring"
+      style={{ '--ring-p': share } as CSSProperties}
+      role="img"
+      aria-label={met === undefined ? 'Loading your collection' : `${met} of ${total.toLocaleString()} species met`}
+    >
+      <span className="ring__value" aria-hidden="true">{met ?? '–'}</span>
+      <span className="ring__label" aria-hidden="true">of {total.toLocaleString()}<br />species</span>
+    </div>
+  );
+}
+
 function SpecimenPlate({ specimenId, speciesId }: { specimenId: Id; speciesId?: Id }) {
   const blob = useLiveQuery(async () => {
     const media = (await db.media.where('specimenIds').equals(specimenId).toArray())

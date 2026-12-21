@@ -195,6 +195,102 @@
      themselves never get longer lines than anything else in the app. */
   --settings-max: 900px;
   --settings-rail: 11rem;
+
+  /* --- Next gen: the tank is a gallery (spec 069, NFR-G01) ---------------
+   * Display face for titles and headline numbers only. Body copy stays Geist
+   * and counted values stay Geist Mono; Unbounded is the voice of the place,
+   * not of the data.
+   */
+  --font-hud: 'Unbounded', var(--font-display);
+  --size-3xl: 2.25rem;    /* 36px - a tank's name over its own water */
+  --size-hero: 2.75rem;   /* 44px - the showcase title */
+
+  /* Glass: a translucent surface with a lit top edge. Alpha is held high
+     enough that text on it is measured against the surface, not whatever
+     swims behind it - every AA ratio above still holds at 0.82 over the
+     darkest and lightest point of the backdrop. */
+  --glass-bg: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  --glass-bg-strong: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  --glass-edge: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  --glass-highlight: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 40%);
+  --glass-blur: blur(18px) saturate(150%);
+
+  /* The glow the Drawer took away, given back on purpose and in one place:
+     only the primary action and the thing you have selected carry it. */
+  --glow-primary: 0 0 0 1px color-mix(in srgb, var(--color-primary) 50%, transparent),
+    0 8px 28px -6px color-mix(in srgb, var(--color-primary) 55%, transparent);
+  --glow-soft: 0 0 24px -4px color-mix(in srgb, var(--color-primary) 45%, transparent);
+  --gradient-primary: linear-gradient(135deg, #5fd0ff 0%, var(--color-primary) 45%, #2a8fd6 100%);
+  --gradient-title: linear-gradient(180deg, var(--color-text) 30%, color-mix(in srgb, var(--color-text) 62%, var(--color-primary)) 100%);
+  --radius-window: 22px;
+  --dock-gap: 10px;
+  --dock-height: 64px;
+
+  /* Motion with intent. Juice is short; water is slow. */
+  --duration-press: 90ms;
+  --duration-enter: 420ms;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-swim: cubic-bezier(0.45, 0, 0.55, 1);
+  /* Scene timings arrive from the component as unitless factors and are
+     multiplied by this, so one token speeds or slows the whole aquarium. */
+  --aq-time: 1s;
+
+  /* The ambient ocean behind every screen. Strength, not colour: the light
+     territories turn it down or off rather than repainting it. */
+  --ambient-opacity: 1;
+  --ambient-ray: rgb(150 225 255 / 0.07);
+  --ambient-caustic: rgb(120 220 255 / 0.05);
+  --ambient-snow: rgb(210 240 255 / 0.35);
+
+  /* --- The aquarium scene -------------------------------------------------
+   * Water is dark in every territory, because it is water. These are set on
+   * :root only and never themed; [data-scene] below changes them instead,
+   * which is the PRD 7.3 split between app theme and aquarium scene.
+   */
+  --scene-text: #eef7fa;
+  --scene-text-muted: #b6ccd6;
+  --scene-water-top: #0f4a63;
+  --scene-water-mid: #08283a;
+  --scene-water-deep: #041019;
+  --scene-ray: rgb(170 235 255 / 0.14);
+  --scene-caustic: rgb(170 240 255 / 0.22);
+  --scene-sand: #b99a6c;
+  --scene-sand-deep: #4e3d27;
+  --scene-plant: #0f3b33;
+  --scene-plant-front: #0a2a24;
+  --scene-plant-opacity: 1;
+  --scene-haze: rgb(8 40 58 / 0.42);
+  --scene-bubble: rgb(220 245 255 / 0.55);
+  --scene-glass: rgb(6 20 30 / 0.58);
+  --scene-glass-edge: rgb(180 230 255 / 0.18);
+  --fish-w: clamp(76px, 24cqmin, 210px);
+  --fish-w-window: clamp(48px, 22cqmin, 104px);
+  --fish-fin-l: 0.72;
+  --fish-fin-c: 0.09;
+  --window-h: clamp(300px, 62vw, 380px);
+}
+
+/* The aquarium scene setting (PRD 7.3), finally doing something visible. */
+[data-scene='moon-sand'] {
+  --scene-water-top: #1d2a38;
+  --scene-water-mid: #0c141d;
+  --scene-water-deep: #05080c;
+  --scene-sand: #e4ddd0;
+  --scene-sand-deep: #8a8274;
+  --scene-plant-opacity: 0.35;
+  --scene-caustic: rgb(230 240 255 / 0.16);
+  --scene-haze: rgb(10 16 24 / 0.45);
+}
+[data-scene='planted'] {
+  --scene-water-top: #1f5a4a;
+  --scene-water-mid: #0b2e27;
+  --scene-water-deep: #04130f;
+  --scene-plant: #1d5a3c;
+  --scene-plant-front: #12432b;
+  --scene-sand: #8c7450;
+  --scene-sand-deep: #3a2d1c;
+  --scene-ray: rgb(210 255 200 / 0.13);
+  --scene-haze: rgb(8 44 34 / 0.4);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -259,6 +355,13 @@
   --reveal-intensity: 1.25;
   --texture-canvas: linear-gradient(180deg, #ffffff 0%, #eaf7ff 30%, #eaf6fd 100%);
   --surface-line: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --ambient-opacity: 0.6;
+  --ambient-ray: rgb(255 255 255 / 0.5);
+  --ambient-caustic: rgb(26 143 209 / 0.05);
+  --ambient-snow: rgb(15 111 158 / 0.18);
+  --glass-highlight: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 40%);
+  --gradient-primary: linear-gradient(135deg, #1a86bb 0%, var(--color-primary) 55%, #0b5a82 100%);
+  --gradient-title: linear-gradient(180deg, var(--color-text) 40%, var(--color-primary) 100%);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -312,6 +415,15 @@
   --divider-style: dashed;
   --texture-canvas: none;
   --surface-line: color-mix(in srgb, var(--color-text) 18%, transparent);
+  /* Paper is not underwater. The fieldbook keeps its stillness. */
+  --ambient-opacity: 0;
+  --glass-highlight: none;
+  --glass-blur: none;
+  --glow-primary: none;
+  --glow-soft: none;
+  --gradient-primary: var(--color-primary);
+  --gradient-title: linear-gradient(var(--color-text), var(--color-text));
+  --font-hud: var(--font-display);
 }
 
 /* ---------------------------------------------------------------------- */

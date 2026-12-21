@@ -45,3 +45,17 @@
   font-style: italic;
   font-display: swap;
 }
+
+/*
+ * Spec 069. Unbounded, for titles and headline numbers only (--font-hud).
+ * SIL OFL 1.1, latin subset, 51 KB measured. The one face in the system with
+ * a voice of its own, which is the point: it is what says "this is a place",
+ * and it is never asked to carry a sentence.
+ */
+@font-face {
+  font-family: 'Unbounded';
+  src: url('/fonts/Unbounded-Variable.woff2') format('woff2-variations');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}

@@ -35,6 +35,7 @@ import { remember, takePending } from '@/data/share/pending-intent';
 import type { PublicSnapshot, SharedResident } from '@/data/share/snapshot';
 import type { TankResident } from '@/domain/tank-stats';
 import { TankViewer } from '../components/tank/TankViewer';
+import { AquariumWindow } from '../components/showcase/AquariumWindow';
 import { Sheet } from '../components/Sheet';
 import { FishIcon, GoogleLogoIcon, HeartIcon } from '../components/Icons';
 import { portraitAsset } from '@/data/catalog';
@@ -156,8 +157,21 @@ export default function SharedTank() {
 
   return (
     <SharedShell>
-      <header className="stack">
-        {photoKey && (
+      {/* Spec 069. The guest is who showcase mode exists for, so the shared
+          page opens on the same live window the keeper sees. */}
+      <AquariumWindow
+        tankName={snapshot.tank.name}
+        residents={residents}
+        stats={snapshot.stats}
+        eyebrow="A tank shared with you"
+        meta={snapshot.tank.volume
+          ? `${snapshot.tank.volume.value} ${snapshot.tank.volume.unit}`
+          : 'volume unrecorded'}
+      />
+
+      {photoKey && (
+        <figure className="stack sharedtank__real">
+          <figcaption className="xs muted">The real tank</figcaption>
           // Straight at the Worker, which checks the manifest and redirects to
           // a presigned URL. Still lazy: since spec 036 this is the preview
           // where the keeper's tank photo has one, but there is no backfill,
@@ -170,16 +184,8 @@ export default function SharedTank() {
             alt=""
             loading="lazy"
           />
-        )}
-        <p className="xs muted" style={{ marginBottom: 0 }}>A tank shared with you</p>
-        <h1 style={{ marginBottom: 0 }}>{snapshot.tank.name}</h1>
-        <p className="muted small data" style={{ marginBottom: 0 }}>
-          {snapshot.tank.volume
-            ? `${snapshot.tank.volume.value} ${snapshot.tank.volume.unit}`
-            : 'volume unrecorded'}
-          {' · '}{snapshot.stats.fish} fish · {snapshot.stats.species} species
-        </p>
-      </header>
+        </figure>
+      )}
 
       {/*
         Spec 035. A tile is a button but does not look like one - reported as

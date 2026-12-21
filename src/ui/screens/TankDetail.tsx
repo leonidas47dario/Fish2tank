@@ -33,6 +33,7 @@ import { tankFormPatch } from '@/domain/tank-form';
 import { TankViewer, type ViewerResident } from '../components/tank/TankViewer';
 import { useTankResidents, useWhoLivedHere } from '../hooks';
 import { WhoLivedHere } from '../components/WhoLivedHere';
+import { AquariumWindow } from '../components/showcase/AquariumWindow';
 
 export default function TankDetail() {
   const { id } = useParams<{ id: string }>();
@@ -52,17 +53,21 @@ export default function TankDetail() {
 
   return (
     <div className="stack">
-      <button type="button" className="btn--ghost" style={{ alignSelf: 'flex-start' }} onClick={() => navigate('/tanks')}>
-        ← All tanks
-      </button>
-
-      <header className="stack">
-        <h1 style={{ marginBottom: 0 }}>{aquarium.name}</h1>
-        <p className="muted small data" style={{ marginBottom: 0 }}>
-          {aquarium.volume ? formatVolume(aquarium.volume) : 'volume unrecorded'}
-          {' · '}{stats.fish} fish · {stats.species} species
-        </p>
-      </header>
+      {/* Spec 069, FR-G02. The header IS the tank now: the residents swim
+          through it, and it is the one door into showcase mode. The back
+          link, name and volume line it replaced all live inside it. */}
+      <AquariumWindow
+        tankName={aquarium.name}
+        residents={residents}
+        stats={stats}
+        meta={aquarium.volume ? formatVolume(aquarium.volume) : 'volume unrecorded'}
+        speciesHref={(r) => (r.speciesId ? `/species/${r.speciesId}` : undefined)}
+        leading={(
+          <button type="button" className="glassbtn" onClick={() => navigate('/tanks')}>
+            ← All tanks
+          </button>
+        )}
+      />
 
       {/* One switch, not two tabs.
 ​
