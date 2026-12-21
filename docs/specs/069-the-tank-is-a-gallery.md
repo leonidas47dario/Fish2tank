@@ -108,6 +108,29 @@ own non-negotiables (P6, the token contract, NFR-06) get two owners whose job
 is to say no. A panel of only taste critics would sign off on a beautiful
 regression.
 
+### Panel record
+
+Each round below is a full review by all five critics of one build. Scores
+are each critic's own, out of 10. The critics' scripts and evidence lived
+in the session scratchpad and are not committed; what they found is here.
+
+| Round | Build | Art | Game-feel | Curator | A11y | Guardian | What blocked, and the fix |
+|---|---|---|---|---|---|---|---|
+| 1 | `38634c0` | BLOCK | BLOCK | BLOCK | BLOCK | BLOCK | Tank name over a fish at 1.6:1 (glass title plate); Tab escaped the dialog (every other child of `<body>` inert, Tab wraps); showcase closed itself when the page behind re-rendered (history effect no longer depends on `onClose`); a developer comment rendered as text on the shared page; ambient animation cost the catalog half its frame rate (only near snow animates). |
+| 2 | `08f32ad` | 8 | 8 | BLOCK | 8 | 8 | Esc during the tour could not leave the showcase: the first Esc now stops the tour and clears the placard, the second exits. |
+| 3 | `0c6b2fc` | 8 | BLOCK | 8 | 8 | 8 | The Art Director's edge-strip note led to a real bug: parallax never reached the planes (`.aqscene` pinned `--look-x/y` to 0). Once fixed, tilt pushed the spotlit fish under the placard on a phone: the spotlit fish now cancels its plane's parallax, and the clearance counts the lens scale. |
+| 4 | `12507ba` | 8 | 8 | 8 | 8 | 8 | No block. The Guardian's token-rule note (easing, placard margins and showcase timings named in `src/ui`) was taken up before shipping: they now read `--ease-rise`, `--space-3/5`, `--showcase-idle` and `--showcase-dwell`. |
+| 5 | `786e397` | 8 | 8 | 8 | 8 | 8 | **All five sign off on the build that ships.** No block, no new must-fix. |
+
+Known and accepted, not blocking: showcase at 1280×800 measured 30–45 fps in
+headless Chromium with no GPU (55–60 at phone size); it needs a look on a
+real tablet or TV before promotion to production. Fins and tails are still
+flat shapes; Tanks-list cards still show a placeholder glyph; ambient motion
+has no one-tap pause in the showcase (Settings → Reduce motion stops it). Closing a showcase that was
+opened from the Tanks list leaves focus on `<body>`, because the opener's
+screen is no longer mounted (WCAG 2.4.3 weakness, not a trap); it should land
+on the tank screen's Showcase button instead.
+
 ## Alternatives rejected
 
 - **A WebGL / three.js scene.** Heavier by an order of magnitude on a PWA
