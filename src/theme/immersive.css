@@ -517,6 +517,9 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
     calc(var(--delay) * var(--aq-time)) infinite;
 }
 span.fish { cursor: default; pointer-events: none; }
+/* Photographed residents lead; a silhouette is a placeholder, so it is drawn
+   a little smaller than a pictured fish in the same plane. */
+.fish--ghost .fish__ghost { scale: 0.8; }
 /* A small far fish is still a fair target: the hit area grows to the tap
    minimum without the picture growing with it. */
 button.fish::before {
@@ -659,6 +662,11 @@ button.fish::before {
     drop-shadow(0 0 22px oklch(0.82 0.12 var(--plate-h) / 0.9));
 }
 .fish.is-selected .fish__body { transform: scale(1.18); --fish-feather: 80%; }
+/* On a phone the stage is small: the spotlit lens is drawn larger so the
+   fish, not its photograph's background, is what reads. */
+@media (max-width: 700px) {
+  .fish.is-selected .fish__body { transform: scale(1.5); }
+}
 .aqscene:has(.fish.is-selected) .fish:not(.is-selected) .fish__body { opacity: 0.45; }
 
 /* ── Bubbles and snow ─────────────────────────────────────────────────── */
@@ -916,6 +924,9 @@ body:has(> .showcase) #root { visibility: hidden; }
 .showcase__tool--icon { width: var(--tap-min); padding: 0; justify-content: center; }
 
 /* Idle: the tank is the whole screen. Anything focused keeps the chrome. */
+/* The dialog takes focus itself when opened by pointer; it draws no ring. */
+.showcase:focus { outline: none; }
+
 .showcase.is-idle:not(:has(:focus-visible)) .showcase__top {
   opacity: 0;
   transform: translateY(-12px);

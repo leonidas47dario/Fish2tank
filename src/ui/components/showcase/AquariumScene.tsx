@@ -57,6 +57,24 @@ export const AquariumScene = memo(function AquariumScene({
   const swimmers = useMemo(() => placeSwimmers(residents, options), [residents, options]);
   const byDepth = (d: Swimmer['depth']) => swimmers.filter((s) => s.depth === d);
   /*
+   * One holding drawn several times would read out the same name several
+   * times: ", swimmer 2 of 3" lets a screen-reader user tell the copies apart.
+   */
+  const copies = useMemo(() => {
+    const total = new Map<string, number>();
+    for (const s of swimmers) total.set(s.resident.holding.id, (total.get(s.resident.holding.id) ?? 0) + 1);
+    const seen = new Map<string, number>();
+    const out = new Map<string, string>();
+    for (const s of swimmers) {
+      const id = s.resident.holding.id;
+      const n = total.get(id) ?? 1;
+      const i = (seen.get(id) ?? 0) + 1;
+      seen.set(id, i);
+      if (n > 1) out.set(s.key, `, swimmer ${i} of ${n}`);
+    }
+    return out;
+  }, [swimmers]);
+  /*
    * Of the selected fish's copies, ONE is brought on stage: the nearest, so
    * the spotlight never lands on a speck at the back. The rest just pause.
    */
@@ -81,9 +99,9 @@ export const AquariumScene = memo(function AquariumScene({
       <div className="aqscene__plane aqscene__plane--back" aria-hidden="true">
         <Plants layer="back" />
       </div>
-      <SwimPlane depth="far" swimmers={byDepth('far')} onSelect={onSelect} selected={selectedHoldings} staged={staged} />
+      <SwimPlane depth="far" swimmers={byDepth('far')} onSelect={onSelect} selected={selectedHoldings} staged={staged} copies={copies} />
       <div className="aqscene__haze" aria-hidden="true" />
-      <SwimPlane depth="mid" swimmers={byDepth('mid')} onSelect={onSelect} selected={selectedHoldings} staged={staged} />
+      <SwimPlane depth="mid" swimmers={byDepth('mid')} onSelect={onSelect} selected={selectedHoldings} staged={staged} copies={copies} />
 
       <div className="aqscene__plane aqscene__plane--bed" aria-hidden="true">
         <div className="aqscene__bed" />
@@ -92,7 +110,7 @@ export const AquariumScene = memo(function AquariumScene({
       <div className="aqscene__plane aqscene__plane--front" aria-hidden="true">
         <Plants layer="front" />
       </div>
-      <SwimPlane depth="near" swimmers={byDepth('near')} onSelect={onSelect} selected={selectedHoldings} staged={staged} />
+      <SwimPlane depth="near" swimmers={byDepth('near')} onSelect={onSelect} selected={selectedHoldings} staged={staged} copies={copies} />
 
       <div className="aqscene__bubbles" aria-hidden="true">
         {BUBBLES.map((b, i) => (
@@ -110,8 +128,9 @@ export const AquariumScene = memo(function AquariumScene({
   );
 });
 
-function SwimPlane({ depth, swimmers, onSelect, selected, staged }: {
+function SwimPlane({ depth, swimmers, onSelect, selected, staged, copies }: {
   depth: Swimmer['depth'];
+  copies: Map<string, string>;
   swimmers: Swimmer[];
   onSelect?: (s: Swimmer) => void;
   selected?: string[];
@@ -120,14 +139,15 @@ function SwimPlane({ depth, swimmers, onSelect, selected, staged }: {
   return (
     <div className={`aqscene__plane aqscene__plane--${depth}`}>
       {swimmers.map((s) => (
-        <Fish key={s.key} swimmer={s} onSelect={onSelect} selected={selected?.includes(s.resident.holding.id) ?? false} staged={staged === s.key} />
+        <Fish key={s.key} swimmer={s} onSelect={onSelect} selected={selected?.includes(s.resident.holding.id) ?? false} staged={staged === s.key} copy={copies.get(s.key) ?? ''} />
       ))}
     </div>
   );
 }
 
-function Fish({ swimmer, onSelect, selected, staged }: {
+function Fish({ swimmer, onSelect, selected, staged, copy }: {
   swimmer: Swimmer;
+  copy: string;
   onSelect?: (s: Swimmer) => void;
   selected: boolean;
   staged: boolean;
@@ -180,7 +200,7 @@ function Fish({ swimmer, onSelect, selected, staged }: {
       type="button"
       ref={ref as React.RefObject<HTMLButtonElement>}
       {...common}
-      aria-label={`${resident.commonName}${resident.quantity > 1 ? `, ${resident.quantity} in the tank` : ''}`}
+      aria-label={`${resident.commonName}${resident.quantity > 1 ? `, ${resident.quantity} in the tank` : ''}${copy}`}
       aria-pressed={selected}
       onClick={() => onSelect(swimmer)}
     >
@@ -230,15 +250,23 @@ function useStage(ref: React.RefObject<HTMLElement>, staged: boolean, depth: Swi
     const size = el.offsetWidth * f;
     const x = 0.06 * W + 0.58 * (W - size) - (el.offsetWidth * (f - 1)) / 2;
 
+    /*
+     * Clear the placard by LAYOUT, not by on-screen rect: the placard springs
+     * in from below, so a rect read now is up to 16px lower than where it
+     * settles. offsetTop/offsetLeft ignore transforms, and the scene and the
+     * placard share the showcase's origin. The fish's own drift (1.8cqh each
+     * way) is added to the margin, because it keeps drifting once staged.
+     */
     let dy = 0;
-    const placard = scene.parentElement?.querySelector('.placard');
+    const placard = scene.parentElement?.querySelector<HTMLElement>('.placard');
     if (placard) {
-      const p = placard.getBoundingClientRect();
-      const s = scene.getBoundingClientRect();
-      const left = s.left - 0.06 * W + x;
-      const fishBottom = el.getBoundingClientRect().top + (el.offsetHeight * (1 + f)) / 2;
-      const overlapsX = left < p.right && left + size > p.left;
-      if (overlapsX && fishBottom > p.top - 12) dy = p.top - 12 - fishBottom;
+      const H = scene.clientHeight;
+      const h = el.offsetHeight;
+      const bottom = el.offsetTop + h / 2 + (h * f) / 2 + 0.018 * H;
+      const left = x - 0.06 * W - (el.offsetWidth * (f - 1)) / 2;
+      const overlapsX = left < placard.offsetLeft + placard.offsetWidth && left + size > placard.offsetLeft;
+      const clear = placard.offsetTop - 12;
+      if (overlapsX && bottom > clear) dy = clear - bottom;
     }
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches

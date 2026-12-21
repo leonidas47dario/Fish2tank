@@ -123,7 +123,12 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
     const others = [...document.body.children]
       .filter((el): el is HTMLElement => el instanceof HTMLElement && el !== self && !el.inert);
     others.forEach((el) => { el.inert = true; });
-    closeBtn.current?.focus();
+    /* Opened from the keyboard, focus lands on Close, where a keyboard user
+       expects it. Opened by mouse or touch, it lands on the dialog itself:
+       a focused Close counts as :focus-visible in Chrome and would keep the
+       chrome from ever fading for a mouse user. */
+    if (before?.matches(':focus-visible')) closeBtn.current?.focus();
+    else self?.focus();
     return () => {
       document.body.style.overflow = overflow;
       // Before the focus is restored: an inert element cannot take it.
@@ -231,14 +236,17 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
         return;
       }
       if (e.key === 'Escape') {
-        if (selected) setSelected(undefined);
+        // A running tour puts the placard straight back the moment it is
+        // cleared, so Esc must stop the tour too - or it can never get past
+        // the placard to the exit. First Esc: back to the tank. Second: out.
+        if (selected || touring) { setTouring(false); setSelected(undefined); }
         else exit();
       } else if (e.key === 'ArrowRight') { setTouring(false); step(1); }
       else if (e.key === 'ArrowLeft') { setTouring(false); step(-1); }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [exit, selected, step, wake]);
+  }, [exit, selected, step, touring, wake]);
 
   // ── The gallery tour ────────────────────────────────────────────────────
   useEffect(() => {
@@ -301,6 +309,7 @@ export function Showcase({ tankName, residents, caption, onClose, speciesHref, a
       role="dialog"
       aria-modal="true"
       aria-label={`${tankName}, showcase`}
+      tabIndex={-1}
       onPointerMove={wake}
       onPointerDown={() => { wake(); askToTilt(); }}
     >

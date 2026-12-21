@@ -280,7 +280,7 @@ function CollectionRing({ collected, total }: { collected: number | undefined; t
     >
       <span className="ring__value" aria-hidden="true">{collected ?? '–'}</span>
       <span className="ring__label" aria-hidden="true">
-        species<br />next <span className="data">{goal ?? '–'}</span>
+        collected<br />next <span className="data">{goal ?? '–'}</span>
       </span>
     </div>
   );

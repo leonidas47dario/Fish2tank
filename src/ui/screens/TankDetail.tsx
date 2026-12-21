@@ -15,7 +15,7 @@
  * because the public shared page renders the very same components. This file
  * keeps everything that writes, and supplies what a tap should do.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '@/data/db';
@@ -39,10 +39,17 @@ export default function TankDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
-  /* Spec 069: `?showcase` is the tank list's one-tap way in. Read once, then
-     dropped from the URL on close so a reload lands on the tank, not back in
-     the showcase. */
+  /* Spec 069: `?showcase` is the tank list's one-tap way in. Read once. */
   const [params, setParams] = useSearchParams();
+  const [startShowing] = useState(() => params.has('showcase'));
+  /* Dropped from the URL at once, in a LAYOUT effect: those all run before
+     any passive effect, so the param is gone before the showcase pushes its
+     own history entry. Left in place, Back from a page the showcase opened
+     would land on `?showcase` and open it again. */
+  useLayoutEffect(() => {
+    if (params.has('showcase')) setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const data = useTankResidents(id);
   const allTanks = useLiveQuery(() => db.aquariums.toArray(), []);
   /* Spec 048. Hooks before the early returns, always - React counts them per
@@ -66,8 +73,7 @@ export default function TankDetail() {
         stats={stats}
         meta={aquarium.volume ? formatVolume(aquarium.volume) : 'volume unrecorded'}
         speciesHref={(r) => (r.speciesId ? `/species/${r.speciesId}` : undefined)}
-        startShowing={params.has('showcase')}
-        onShowcaseClosed={() => { if (params.has('showcase')) setParams({}, { replace: true }); }}
+        startShowing={startShowing}
         leading={(
           <button type="button" className="glassbtn" onClick={() => navigate('/tanks')}>
             ← All tanks
