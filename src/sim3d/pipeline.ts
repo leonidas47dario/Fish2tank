@@ -50,9 +50,16 @@ export function scaleRect(rect: Rect, scale: number): Rect {
 }
 
 export async function readImage(src: Blob | string, maxSide = 900): Promise<ReadImage> {
+  // Fetch to a blob first, so the pixels can be read back whatever origin
+  // served the file (a canvas drawn from a cross-origin <img> is tainted).
+  const blob = typeof src === 'string'
+    ? await fetch(src).then((r) => {
+      if (!r.ok) throw new Error('That photo could not be opened.');
+      return r.blob();
+    })
+    : src;
   const el = new Image();
-  el.crossOrigin = 'anonymous';
-  const url = typeof src === 'string' ? src : URL.createObjectURL(src);
+  const url = URL.createObjectURL(blob);
   try {
     await new Promise<void>((resolve, reject) => {
       el.onload = () => resolve();
@@ -60,7 +67,7 @@ export async function readImage(src: Blob | string, maxSide = 900): Promise<Read
       el.src = url;
     });
   } finally {
-    if (typeof src !== 'string') URL.revokeObjectURL(url);
+    URL.revokeObjectURL(url);
   }
   const k = Math.min(1, maxSide / Math.max(el.naturalWidth, el.naturalHeight));
   const canvas = document.createElement('canvas');
