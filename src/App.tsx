@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, NavLink, Route, Routes, useParams } from 'react-router-dom';
 import { ScrollMemory } from './ui/ScrollMemory';
 import Home from './ui/screens/Home';
@@ -14,6 +15,8 @@ import SpecimenDetail from './ui/screens/SpecimenDetail';
 import Settings from './ui/screens/Settings';
 import SharedTank from './ui/screens/SharedTank';
 import AuthGate from './ui/components/AuthGate';
+// Spec 071: the 3D lab carries three.js, so it loads only when opened.
+const Lab3D = lazy(() => import('./ui/screens/Lab3D'));
 import AutoMediaSync from './ui/components/AutoMediaSync';
 import AutoRepublish from './ui/components/AutoRepublish';
 import ProfileButton from './ui/components/ProfileButton';
@@ -109,6 +112,8 @@ function GatedApp() {
           <Route path="/heaven/:id" element={<HeavenDetail />} />
           <Route path="/specimen/:id" element={<SpecimenDetail />} />
           <Route path="/settings" element={<Settings />} />
+          {/* Spec 071 (FR-G03 phase 0): the 3D exhibit prototype. */}
+          <Route path="/lab/3d" element={<Suspense fallback={null}><Lab3D /></Suspense>} />
         </Routes>
       </main>
 
