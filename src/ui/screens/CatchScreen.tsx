@@ -39,7 +39,7 @@ export default function CatchScreen() {
       // Straight into naming it, rather than dropping you on the full record
       // to go and find the identity block. The draft is already safe either
       // way - this screen's promise is kept before the next one renders.
-      navigate(`/catch/${draft.specimen.id}/identify`);
+      navigate(`/encounter/${draft.specimen.id}/identify`);
     } catch (e) {
       // A capture failure in a shop is the worst possible time to be told
       // nothing. The repository already turns the storage error into advice;
@@ -51,7 +51,7 @@ export default function CatchScreen() {
         error: message,
         cause: e instanceof Error ? e.cause : undefined,
       });
-      setError(message || 'Could not save that catch.');
+      setError(message || 'Could not save that encounter.');
     } finally {
       setSaving(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -61,7 +61,7 @@ export default function CatchScreen() {
   return (
     <div className="stack">
       <header>
-        <h1>Catch</h1>
+        <h1>Encounters</h1>
         <p className="muted small">
           Media is all this needs. Confirm the species, price and story whenever you like — the draft is
           already yours.
@@ -98,10 +98,10 @@ export default function CatchScreen() {
 
       <hr />
 
-      <h2>Recent catches</h2>
+      <h2>Recent encounters</h2>
       {recent === undefined && <p className="muted small">Loading…</p>}
       {recent?.length === 0 && (
-        <p className="empty">Nothing caught yet. The next store visit is the first one.</p>
+        <p className="empty">No encounters yet. The next store visit is the first one.</p>
       )}
       <ul className="list">
         {recent?.map((s) => (
@@ -113,7 +113,7 @@ export default function CatchScreen() {
               onClick={() => navigate(`/specimen/${s.id}`)}
             >
               <span>
-                <strong>{s.nickname ?? s.rawLabel ?? 'Mystery Catch'}</strong>
+                <strong>{s.nickname ?? s.rawLabel ?? 'Mystery fish'}</strong>
                 <br />
                 <span className="xs muted data">{new Date(s.createdAt).toLocaleString()}</span>
               </span>

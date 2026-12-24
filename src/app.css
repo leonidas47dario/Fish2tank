@@ -1042,8 +1042,8 @@ summary.factor::-webkit-details-marker { display: none; }
 
 /* Catch is the product's one verb, so it is a control rather than a fifth
    label. No glow: --media-glow is off and nothing may reintroduce one. */
-.nav a.nav__catch { color: var(--color-text); }
-.nav__catch .nav__glyph {
+.nav a.nav__encounter { color: var(--color-text); }
+.nav__encounter .nav__glyph {
   width: var(--tap-min); height: var(--tap-min);
   margin-top: calc(var(--space-4) * -1);
   border-radius: var(--radius-pill);

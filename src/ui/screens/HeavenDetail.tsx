@@ -250,7 +250,7 @@ export default function HeavenDetail() {
           {page.specimenId && (
             <div className="factlist__row">
               <dt>Their record</dt>
-              <dd><Link to={`/specimen/${page.specimenId}`}>Open the catch</Link></dd>
+              <dd><Link to={`/specimen/${page.specimenId}`}>Open its record</Link></dd>
             </div>
           )}
         </dl>

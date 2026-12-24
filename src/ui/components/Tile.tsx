@@ -62,7 +62,7 @@ export function Tile({ card }: { card: CatalogCard }) {
         locked={!user.inCollection}
         // Only ever on a fish that is yours, so the mark means something when
         // it appears. 43 in colour among 2,178 is the collection conceit.
-        owned={user.currentlyKept ? 'Kept' : user.inCollection ? 'Caught' : undefined}
+        owned={user.currentlyKept ? 'Kept' : user.inCollection ? 'Unlocked' : undefined}
       />
 
       <span className="tile__text">

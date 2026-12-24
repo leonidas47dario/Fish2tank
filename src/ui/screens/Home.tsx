@@ -135,21 +135,21 @@ export default function Home() {
       </header>
 
       <div className="pad">
-        <Link to="/catch" className="cta">
+        <Link to="/encounter" className="cta">
           <CameraIcon size={20} weight="fill" aria-hidden="true" />
-          Catch something
+          New encounter
         </Link>
       </div>
 
       <section className="panel panel--flush">
-        <h2 className="sec-head">Recent catches</h2>
+        <h2 className="sec-head">Recent encounters</h2>
         {recent?.length === 0 ? (
           <div className="prompt">
             <p className="prompt__title">Nothing here yet</p>
             <p className="prompt__body">
-              A catch is a photograph and a moment. Identifying it can wait, and so can everything else.
+              An encounter is a photograph and a moment. Identifying it can wait, and so can everything else.
             </p>
-            <Link to="/catch" className="prompt__act">Take the first one</Link>
+            <Link to="/encounter" className="prompt__act">Take the first one</Link>
           </div>
         ) : (
           <div className="shelf">
@@ -157,7 +157,7 @@ export default function Home() {
               <Link key={s.id} to={`/specimen/${s.id}`} className="shelf-item">
                 <SpecimenPlate specimenId={s.id} speciesId={s.speciesId} />
                 <p className="shelf-item__name">
-                  {s.nickname ?? nameOf(s.speciesId) ?? s.rawLabel ?? 'Mystery catch'}
+                  {s.nickname ?? nameOf(s.speciesId) ?? s.rawLabel ?? 'Mystery fish'}
                 </p>
                 <span className="shelf-item__when">
                   {new Date(s.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
@@ -276,11 +276,11 @@ function CollectionRing({ collected, total }: { collected: number | undefined; t
       role="img"
       aria-label={collected === undefined
         ? 'Loading your collection'
-        : `${collected} species collected. Next milestone ${goal}. The catalog holds ${total.toLocaleString()}.`}
+        : `${collected} species unlocked. Next milestone ${goal}. The catalog holds ${total.toLocaleString()}.`}
     >
       <span className="ring__value" aria-hidden="true">{collected ?? '–'}</span>
       <span className="ring__label" aria-hidden="true">
-        collected<br />next <span className="data">{goal ?? '–'}</span>
+        unlocked<br />next <span className="data">{goal ?? '–'}</span>
       </span>
     </div>
   );

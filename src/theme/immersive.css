@@ -178,7 +178,7 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
 .nav a[aria-current='page'] .nav__glyph { transform: translateY(-2px); }
 /* The current page: a lit dot under the label, so the state is a shape as
    well as a colour (NFR-06). */
-.nav a[aria-current='page']:not(.nav__catch)::after {
+.nav a[aria-current='page']:not(.nav__encounter)::after {
   content: '';
   position: absolute;
   bottom: var(--space-1);
@@ -187,7 +187,7 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
   background: var(--color-primary);
   box-shadow: var(--glow-soft);
 }
-.nav__catch .nav__glyph {
+.nav__encounter .nav__glyph {
   width: calc(var(--tap-min) + var(--space-2));
   height: calc(var(--tap-min) + var(--space-2));
   margin-top: calc(var(--space-5) * -1);
@@ -198,7 +198,7 @@ button:active:not(:disabled), .cta:active, .chip:active { transform: scale(0.96)
   position: relative;
 }
 /* A slow ring that says "this is the verb". Slow enough to be ambient. */
-.nav__catch .nav__glyph::before {
+.nav__encounter .nav__glyph::before {
   content: '';
   position: absolute;
   inset: -3px;

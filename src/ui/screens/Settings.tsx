@@ -586,7 +586,7 @@ function BuildStamp() {
         {busy ? 'Fetching…' : 'Get the latest build'}
       </button>
       <p className="xs muted" style={{ marginBottom: 0 }}>
-        Clears the cached copy of the app and reloads. Your catches, photos and tanks are untouched.
+        Clears the cached copy of the app and reloads. Your encounters, photos and tanks are untouched.
       </p>
     </div>
   );

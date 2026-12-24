@@ -30,7 +30,7 @@ const ROUTES = [
   ['species/sp_jaguar_cichlid', 'Species (profiled)'],
   ['species/sp_gymnarchus_niloticus', 'Species (no profile)'],
   ['tanks', 'Tanks'],
-  ['catch', 'Catch'],
+  ['encounter', 'Encounters'],
   ['settings', 'Settings'],
 ];
 const THEMES = ['midnight-aquarium', 'playful-collector', 'expedition-fieldbook'];
@@ -133,9 +133,9 @@ for (const theme of THEMES) {
 
   /* Hover and pressed states, which no amount of reading the stylesheet
      reveals: this is where the specificity bug lived. */
-  await page.goto(`${BASE}/#/catch`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/#/encounter`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
-  for (const name of [/Capture/, /Catch something/]) {
+  for (const name of [/Capture/, /New encounter/]) {
     const el = page.locator('button, a').filter({ hasText: name }).first();
     if (!(await el.count())) continue;
     await el.hover();

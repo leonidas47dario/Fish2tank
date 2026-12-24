@@ -113,7 +113,7 @@ export default function SpecimenDetail() {
 
   if (!id) return <p className="empty">No specimen.</p>;
   if (specimen === undefined) return <p className="empty muted">Loading…</p>;
-  if (specimen === null) return <p className="empty">That catch is no longer here.</p>;
+  if (specimen === null) return <p className="empty">That fish is no longer here.</p>;
 
   const latest = encounters?.[encounters.length - 1];
   const newest = assessments?.[0];
@@ -127,7 +127,7 @@ export default function SpecimenDetail() {
 
 
   const price = prices?.[0];
-  const title = specimen.nickname ?? specimen.rawLabel ?? 'Mystery Catch';
+  const title = specimen.nickname ?? specimen.rawLabel ?? 'Mystery fish';
 
   /**
    * Whether this record has a label at all (spec 005).
@@ -162,7 +162,7 @@ export default function SpecimenDetail() {
       ) : placed.length === 0 ? (
         <>
           <p className="panel__note" style={{ marginTop: 0 }}>
-            Nothing here needs to happen. A catch is documentation, not acquisition.
+            Nothing here needs to happen. An encounter is documentation, not acquisition.
           </p>
           <div style={{ marginTop: 'var(--space-3)' }}>
             {unplaced.length > 0 ? (
@@ -418,7 +418,7 @@ export default function SpecimenDetail() {
           <DeleteCatch
             specimenId={id}
             name={title}
-            onDeleted={() => navigate('/catch', { replace: true })}
+            onDeleted={() => navigate('/encounter', { replace: true })}
           />
         </>
       ) : (
@@ -575,7 +575,7 @@ export default function SpecimenDetail() {
       {/* --- Delete. Last, and behind a confirmation that states the cost. -- */}
       <DeleteCatch
         specimenId={id}
-        name={specimen.nickname ?? specimen.rawLabel ?? 'this catch'}
+        name={specimen.nickname ?? specimen.rawLabel ?? 'this fish'}
         onDeleted={() => navigate('/')}
       />
       </>
@@ -634,7 +634,7 @@ function BringHome({ specimenId, aquariums, defaultQuantity }: {
           <p className="panel__note panel__note--tight">
             Records that you own {validQty && n > 1 ? `${n} of these` : 'this fish'} and that
             {validQty && n > 1 ? ' they live' : ' it lives'} in {chosen.name} from today. It then
-            appears in that tank, and the catch can no longer be deleted.
+            appears in that tank, and this record can no longer be deleted.
           </p>
           {error && <p className="warn">{error}</p>}
           <button
@@ -762,12 +762,12 @@ function DeleteCatch({ specimenId, name, onDeleted }: {
       {!plan && (
         <>
           <p className="panel__note" style={{ marginTop: 0 }}>
-            For a catch that should not exist: a mis-tap, a duplicate, test data. A fish you were
+            For a record that should not exist: a mis-tap, a duplicate, test data. A fish you were
             wrong about does not need deleting; correct its identity instead.
           </p>
           <button type="button" className="btn" onClick={() => void ask()} disabled={busy}
             style={{ marginTop: 'var(--space-3)' }}>
-            Delete this catch…
+            Delete this record…
           </button>
         </>
       )}
@@ -824,7 +824,7 @@ function DeleteCatch({ specimenId, name, onDeleted }: {
           {plan.mediaSharedElsewhere > 0 && (
             <p className="panel__note panel__note--tight">
               {plan.mediaSharedElsewhere} photo{plan.mediaSharedElsewhere === 1 ? '' : 's'} also used by
-              another catch will be kept.
+              another record will be kept.
             </p>
           )}
           <div className="row" style={{ marginTop: 'var(--space-3)' }}>

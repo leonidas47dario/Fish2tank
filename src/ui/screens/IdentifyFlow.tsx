@@ -87,7 +87,7 @@ export default function IdentifyFlow() {
       const blob = blobFor(await db.blobs.get(photo.media.originalBlobKey));
       if (!blob || cancelled) return;
       const ext = blob.type.includes('png') ? 'png' : 'jpg';
-      setShareFile(new File([blob], `catch.${ext}`, { type: blob.type || 'image/jpeg' }));
+      setShareFile(new File([blob], `encounter.${ext}`, { type: blob.type || 'image/jpeg' }));
     })();
     return () => { cancelled = true; };
   }, [photo]);
@@ -170,8 +170,8 @@ export default function IdentifyFlow() {
   if (!specimen) {
     return (
       <div className="stack">
-        <p className="empty">That catch is not on this device.</p>
-        <button type="button" onClick={() => navigate('/catch')}>Back to Catch</button>
+        <p className="empty">That encounter is not on this device.</p>
+        <button type="button" onClick={() => navigate('/encounter')}>Back to Encounters</button>
       </div>
     );
   }
@@ -213,11 +213,11 @@ export default function IdentifyFlow() {
         <h1>What is it?</h1>
         <p className="muted small">
           Already saved as a draft, and safe. Every record carries a label, so this is the one
-          question the catch needs answered.
+          question the encounter needs answered.
         </p>
       </header>
 
-      {photoUrl && <img className="identify__shot media" src={photoUrl} alt="The fish you just caught" />}
+      {photoUrl && <img className="identify__shot media" src={photoUrl} alt="The fish you just met" />}
 
       {/* "Not yet" used to sit here. It is gone by direct instruction - "all
           records must be identified" - and the way out for a fish the catalog
@@ -315,7 +315,7 @@ export default function IdentifyFlow() {
           </button>
           <p className="xs muted">
             Keeps your wording exactly and marks the identity provisional rather than confirmed.
-            It becomes a species of your own, so the next one you catch can join it — and it goes
+            It becomes a species of your own, so the next one you encounter can join it — and it goes
             forward for review, which is how the shared catalog gets the fish it is missing.
           </p>
         </div>

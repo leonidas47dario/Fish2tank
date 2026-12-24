@@ -44,7 +44,7 @@ export function homeSummary(input: HomeSummaryInput): HomeSummary {
    */
   const collection =
     metCount === 0 && fishKept === 0
-      ? 'Nothing caught yet.'
+      ? 'No encounters yet.'
       : `${metCount} species met, ${fishKept} fish kept.`;
 
   const tanks =

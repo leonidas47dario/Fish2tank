@@ -41,8 +41,8 @@ type Filter = 'all' | 'caught' | 'uncaught' | 'kept';
 
 const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'all', label: 'All' },
-  { id: 'caught', label: 'Caught' },
-  { id: 'uncaught', label: 'Not yet' },
+  { id: 'caught', label: 'Encountered' },
+  { id: 'uncaught', label: 'Locked' },
   { id: 'kept', label: 'Kept' },
 ];
 

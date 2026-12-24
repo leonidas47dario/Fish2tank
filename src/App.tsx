@@ -1,4 +1,4 @@
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useParams } from 'react-router-dom';
 import { ScrollMemory } from './ui/ScrollMemory';
 import Home from './ui/screens/Home';
 import Catalog from './ui/screens/Catalog';
@@ -32,7 +32,7 @@ import {
 const DESTINATIONS = [
   { to: '/', Icon: HouseIcon, label: 'Home', end: true },
   { to: '/catalog', Icon: SquaresFourIcon, label: 'Catalog', end: false },
-  { to: '/catch', Icon: CameraIcon, label: 'Catch', end: false },
+  { to: '/encounter', Icon: CameraIcon, label: 'Encounters', end: false },
   { to: '/tanks', Icon: DropIcon, label: 'Tanks', end: false },
   { to: '/journal', Icon: NotePencilIcon, label: 'Journal', end: false },
 ];
@@ -48,6 +48,12 @@ const DESTINATIONS = [
  * screen, and that screen reaches no database. Anything else added here would
  * be public too, so the default place for a new route is inside `GatedApp`.
  */
+/** Spec 070: an old /catch/:id/identify link lands on the same step under /encounter. */
+function LegacyIdentify() {
+  const { specimenId } = useParams();
+  return <Navigate to={`/encounter/${specimenId ?? ''}/identify`} replace />;
+}
+
 export default function App() {
   return (
     <>
@@ -85,9 +91,14 @@ function GatedApp() {
               releases and may be bookmarked or linked from a story. */}
           <Route path="/collection" element={<Navigate to="/catalog" replace />} />
           <Route path="/species/:id" element={<SpeciesDetail />} />
-          <Route path="/catch" element={<CatchScreen />} />
+          {/* Spec 070: "Catch" became "Encounter", because a sighting unlocks a
+              species rather than taking a fish (FR-R01). /catch stays as a
+              redirect for installed apps, bookmarks and old story links. */}
+          <Route path="/encounter" element={<CatchScreen />} />
           {/* The guided identify + reveal step, entered straight from a capture. */}
-          <Route path="/catch/:specimenId/identify" element={<IdentifyFlow />} />
+          <Route path="/encounter/:specimenId/identify" element={<IdentifyFlow />} />
+          <Route path="/catch" element={<Navigate to="/encounter" replace />} />
+          <Route path="/catch/:specimenId/identify" element={<LegacyIdentify />} />
           <Route path="/tanks" element={<Tanks />} />
           {/* A single tank, in the viewer mode you can hand to a guest. */}
           <Route path="/tanks/:id" element={<TankDetail />} />
@@ -103,14 +114,14 @@ function GatedApp() {
 
       <nav className="nav" aria-label="Main">
         {DESTINATIONS.map(({ to, Icon, label, end }) => (
-          <NavLink key={to} to={to} end={end} className={label === 'Catch' ? 'nav__catch' : undefined}>
+          <NavLink key={to} to={to} end={end} className={to === '/encounter' ? 'nav__encounter' : undefined}>
             {({ isActive }) => (
               <>
                 <span className="nav__glyph">
                   {/* Filled when you are on it. The weight change carries the
                       current-page state as well as the colour does, which the
                       colour alone would not in greyscale (NFR-06). */}
-                  <Icon size={22} weight={isActive || label === 'Catch' ? 'fill' : 'regular'} aria-hidden="true" />
+                  <Icon size={22} weight={isActive || to === '/encounter' ? 'fill' : 'regular'} aria-hidden="true" />
                 </span>
                 {label}
               </>
