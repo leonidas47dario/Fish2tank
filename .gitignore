@@ -65,3 +65,4 @@ worker/.dev.vars
 
 # Wrangler local cache, regenerated on every run.
 worker/.wrangler/
+dist-demo

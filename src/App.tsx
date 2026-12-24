@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { ScrollMemory } from './ui/ScrollMemory';
 import Home from './ui/screens/Home';
@@ -13,6 +14,8 @@ import HeavenDetail from './ui/screens/HeavenDetail';
 import SpecimenDetail from './ui/screens/SpecimenDetail';
 import Settings from './ui/screens/Settings';
 import SharedTank from './ui/screens/SharedTank';
+// Spec 069: three.js is ~600 KB, so the 3D tank loads only when opened.
+const Sandbox = lazy(() => import('./ui/screens/Sandbox'));
 import AuthGate from './ui/components/AuthGate';
 import AutoMediaSync from './ui/components/AutoMediaSync';
 import AutoRepublish from './ui/components/AutoRepublish';
@@ -92,6 +95,8 @@ function GatedApp() {
           <Route path="/heaven/:id" element={<HeavenDetail />} />
           <Route path="/specimen/:id" element={<SpecimenDetail />} />
           <Route path="/settings" element={<Settings />} />
+          {/* Spec 069 (FR-X01): a 3D tank built from fish photos. */}
+          <Route path="/sandbox" element={<Suspense fallback={<p className="muted small">Loading the 3D tank…</p>}><Sandbox /></Suspense>} />
         </Routes>
       </main>
 

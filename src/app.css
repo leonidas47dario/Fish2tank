@@ -2347,3 +2347,34 @@ select.inline-input { cursor: pointer; }
   padding-top: var(--space-3);
   border-top: var(--border-width) solid var(--color-border);
 }
+
+/* --- Spec 069: the 3D tank sandbox --------------------------------------- */
+.sandbox { display: flex; flex-direction: column; gap: var(--space-3); }
+.sandbox__stage {
+  position: relative;
+  height: min(62vh, 520px);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-canvas);
+  box-shadow: var(--elevation-raised);
+}
+.sandbox__canvas { position: absolute; inset: 0; }
+.sandbox__overlay {
+  position: absolute; left: var(--space-3); top: var(--space-3);
+  margin: 0; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-scrim); color: var(--color-text);
+}
+.sandbox__views { position: absolute; right: var(--space-3); bottom: var(--space-3); display: flex; gap: var(--space-2); }
+.sandbox__views .chip { background: var(--color-scrim); }
+.sandbox__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.sandbox__fish p { margin: var(--space-1) 0; }
+.sandbox__fish--picked { outline: var(--border-width) solid var(--color-primary); }
+.sandbox__fishhead { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.sandbox-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sandbox-photo__canvas {
+  width: 100%; height: auto; max-height: 50vh; object-fit: contain;
+  border-radius: var(--radius-control); touch-action: none; cursor: crosshair;
+  color: var(--color-primary);
+}
+.sandbox-warn { color: var(--color-caution); margin: 0; }

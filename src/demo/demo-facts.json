@@ -1,0 +1,88 @@
+{
+  "builtFrom": "2026-09-10T02:06:49.534Z",
+  "species": {
+    "sp_jaguar_cichlid": {
+      "commonName": "Jaguar Cichlid",
+      "waterZone": "mid",
+      "adultSizeIn": 24,
+      "social": "unknown",
+      "tankBaseLengthIn": 48,
+      "tankBaseWidthIn": 15,
+      "credit": "Photo: George Chernilevsky, Public domain"
+    },
+    "sp_neon_tetra": {
+      "commonName": "Neon Tetra",
+      "waterZone": "mid",
+      "adultSizeIn": 1.2,
+      "social": "shoal",
+      "tankBaseLengthIn": 24,
+      "tankBaseWidthIn": 12,
+      "credit": "Photo: Holger Krisp, CC BY 3.0"
+    },
+    "sp_danio_rerio": {
+      "commonName": "Zebra Danio",
+      "waterZone": "mid",
+      "adultSizeIn": 2,
+      "social": "shoal",
+      "tankBaseLengthIn": 36,
+      "tankBaseWidthIn": 12,
+      "credit": "Photo: Azul, Copyrighted free use"
+    },
+    "sp_corydoras_aeneus": {
+      "commonName": "Cory Catfish",
+      "waterZone": "bottom",
+      "adultSizeIn": 3,
+      "social": "shoal",
+      "tankBaseLengthIn": 31,
+      "tankBaseWidthIn": 12,
+      "credit": "Photo: Public domain"
+    },
+    "sp_botia_macracantha": {
+      "commonName": "Clown Loach",
+      "waterZone": "bottom",
+      "credit": "Photo: Vlad Butsky from San Jose, CA, USA, CC BY 2.0"
+    },
+    "sp_betta": {
+      "commonName": "Betta",
+      "waterZone": "all-levels",
+      "adultSizeIn": 2.8,
+      "social": "in a pair",
+      "tankBaseLengthIn": 18,
+      "tankBaseWidthIn": 12,
+      "credit": "Photo: Daniella Vereeken, CC BY 2.0"
+    },
+    "sp_amphiprion_ocellaris": {
+      "commonName": "Clownfish",
+      "credit": "Photo: Ritiks, CC BY-SA 3.0"
+    },
+    "sp_acanthurus_guttatus": {
+      "commonName": "Mustard Guttatus Tang",
+      "credit": "Photo: D Ross Robertson, Public domain"
+    },
+    "sp_astronotus_ocellatus": {
+      "commonName": "Oscar",
+      "waterZone": "mid",
+      "adultSizeIn": 14,
+      "social": "in a pair",
+      "tankBaseLengthIn": 60,
+      "tankBaseWidthIn": 24,
+      "credit": "Photo: Jón Helgi Jónsson (Amything), CC BY-SA 3.0"
+    },
+    "sp_symphysodon_aequifasciatus": {
+      "commonName": "Blue Discus",
+      "waterZone": "mid",
+      "adultSizeIn": 6,
+      "social": "shoal",
+      "credit": "Photo: mramorn, CC BY-SA 3.0"
+    },
+    "sp_paracheirodon_axelrodi": {
+      "commonName": "Cardinal Tetra",
+      "waterZone": "mid",
+      "adultSizeIn": 1.4,
+      "social": "shoal",
+      "tankBaseLengthIn": 24,
+      "tankBaseWidthIn": 12,
+      "credit": "Photo: CHUCAO, CC BY-SA 3.0"
+    }
+  }
+}

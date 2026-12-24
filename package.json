@@ -35,17 +35,21 @@
     "repair:holdings": "tsx etl/repair-duplicate-holdings.ts",
     "sf:fetch": "tsx etl/fetch-seriously-fish.ts",
     "sf:ingest": "tsx etl/ingest-seriously-fish.ts",
-    "reimage": "tsx etl/rebuild-dim-image.ts"
+    "reimage": "tsx etl/rebuild-dim-image.ts",
+    "demo:sandbox": "vite build --config vite.demo.config.ts",
+    "demo:facts": "node scripts/build-demo-facts.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
+    "@types/three": "^0.170.0",
     "dexie": "^4.0.10",
     "dexie-cloud-addon": "^4.4.14",
     "dexie-react-hooks": "^1.1.7",
     "fflate": "^0.8.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^6.28.0",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260830.1",

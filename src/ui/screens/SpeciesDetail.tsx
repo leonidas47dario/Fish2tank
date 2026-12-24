@@ -27,7 +27,7 @@ import {
   addToDreamList, ensureSpecimenForHolding, removeFromDreamList,
 } from '@/data/repositories';
 import {
-  CATALOG_BY_SPECIES, cardPrice, marketAndScarcity, ownership, portraitCredit,
+  CATALOG_BY_SPECIES, cardPrice, marketAndScarcity, ownership, portraitAsset, portraitCredit,
   type CareField, type CatalogCard, type CatalogSpecies,
 } from '@/data/catalog';
 import { deriveQuantity } from '@/domain/holdings';
@@ -281,6 +281,10 @@ export default function SpeciesDetail() {
           >
             {onDream ? 'On your Dream List' : 'Want one'}
           </button>
+          {/* Spec 069 (FR-X01): only where there is a photo to build from. */}
+          {portraitAsset(id) && (
+            <Link to={`/sandbox?species=${encodeURIComponent(id)}`} className="chip">Swim in 3D</Link>
+          )}
         </div>
 
         {species.aliases.length > 0 && (
