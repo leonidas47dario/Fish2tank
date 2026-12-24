@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { makeRng } from './rng';
-import { populate, step, turnToward, type World } from './behavior';
+import { contactDistance, populate, step, turnToward, type World } from './behavior';
 import { traitsFor, DEFAULT_LENGTH_CM, socialWord } from './traits';
 
 const TANK = { length: 91, height: 41, depth: 46 };
@@ -106,6 +106,28 @@ describe('step', () => {
     let level = 0, n = 0;
     run(world, 30, 69, (w) => { n++; if (Math.abs(w.fish[0]!.dir.y) < 0.45) level++; });
     expect(level / n).toBeGreaterThan(0.95);
+  });
+
+  it('keeps bodies from passing through each other, big fish included', () => {
+    // Ryan's demo feedback: the bigger fish swam into each other.
+    const rng = makeRng(11);
+    const world = populate(TANK, [
+      // A discus is nearly as deep as it is long.
+      { id: 'discus', traits: { ...traitsFor({ waterZone: 'mid', adultSizeIn: 6, social: 'shoal' }), bodyDepth: 0.9, bodyWidth: 0.2 } },
+      { id: 'tetra', traits: traitsFor({ waterZone: 'mid', adultSizeIn: 1.2, social: 'shoal' }) },
+      { id: 'big', traits: traitsFor({ waterZone: 'mid', adultSizeIn: 10 }), count: 2 },
+      { id: 'loach', traits: traitsFor({ waterZone: 'bottom', adultSizeIn: 6 }), count: 2 },
+    ], rng);
+    let worst = 1;
+    run(world, 60, 11, (w) => {
+      for (let i = 0; i < w.fish.length; i++) for (let j = i + 1; j < w.fish.length; j++) {
+        const a = w.fish[i]!, b = w.fish[j]!;
+        const d = Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y, a.pos.z - b.pos.z);
+        worst = Math.min(worst, d / contactDistance(a, b));
+      }
+    });
+    // Never closer than touching, give or take the last sub-step's rounding.
+    expect(worst).toBeGreaterThan(0.97);
   });
 
   it('is deterministic for a seed', () => {

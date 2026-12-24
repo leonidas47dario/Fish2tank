@@ -37,6 +37,13 @@ export interface SwimTraits {
   cruiseBl: number;
   burstBl: number;
   turnRate: number;
+  /**
+   * Body depth and width over length, from the fish's own 3D model when it
+   * has one (the tank sets these). A discus is nearly as deep as it is long;
+   * a neon is not. Used to keep bodies apart.
+   */
+  bodyDepth?: number;
+  bodyWidth?: number;
 }
 
 /** Drawn at this length when the catalog has no adult size, and labelled so. */

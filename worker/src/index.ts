@@ -16,6 +16,7 @@
  * resumable part, and it belongs between the browser and the store.
  */
 import { AwsClient } from 'aws4fetch';
+import { isEngine, modelStatus, startModel } from './models';
 
 export interface Env {
   /** Which Dexie Cloud database issues the tokens we accept, e.g. https://zblsiza99.dexie.cloud */
@@ -33,6 +34,10 @@ export interface Env {
   /** Secrets, set with `wrangler secret put`. Never in wrangler.toml. */
   R2_ACCESS_KEY_ID: string;
   R2_SECRET_ACCESS_KEY: string;
+  /** Spec 070: fal.ai key for the AI model engine. Optional; absent turns the engine off. */
+  FAL_KEY?: string;
+  /** Spec 070: models one account may start per UTC day. Default 20. */
+  MODEL_DAILY_LIMIT?: string;
 }
 
 /** How long a signed URL lives. Long enough for a slow upload, short enough to matter. */
@@ -587,6 +592,37 @@ export default {
         return json({ ok: true, token }, 200, cors);
       } catch (cause) {
         console.error('[worker] publish -> failed', { ...identity, cause: String(cause) });
+        return json({ error: String(cause) }, 500, cors);
+      }
+    }
+
+    // --- The AI model engine (spec 070, FR-X02). ---------------------------
+    if (route === '/model/start' || route === '/model/status') {
+      let req: { blobKey?: unknown; engine?: unknown };
+      try {
+        req = (await request.json()) as typeof req;
+      } catch {
+        return json({ error: 'body must be JSON' }, 400, cors);
+      }
+      const blobKey = safeBlobKey(req.blobKey);
+      if (!blobKey) return json({ error: 'bad blobKey' }, 400, cors);
+      const engine = req.engine ?? 'trellis';
+      if (!isEngine(engine)) return json({ error: 'no such engine' }, 400, cors);
+      const identity = { env: env.ENVIRONMENT, account: claims.sub, route, blobKey, engine };
+      try {
+        const deps = {
+          aws, endpointFor, sub: claims.sub,
+          falKey: env.FAL_KEY,
+          dailyLimit: Number(env.MODEL_DAILY_LIMIT ?? '20') || 20,
+          ttlSeconds: URL_TTL_SECONDS,
+        };
+        const out = route === '/model/start'
+          ? await startModel(deps, blobKey, engine)
+          : await modelStatus(deps, blobKey, engine);
+        console.info('[worker] model ->', { ...identity, status: out.status, result: out.body.status ?? out.body.error });
+        return json(out.body, out.status, cors);
+      } catch (cause) {
+        console.error('[worker] model -> failed', { ...identity, cause: String(cause) });
         return json({ error: String(cause) }, 500, cors);
       }
     }

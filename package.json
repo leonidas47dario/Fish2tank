@@ -37,7 +37,8 @@
     "sf:ingest": "tsx etl/ingest-seriously-fish.ts",
     "reimage": "tsx etl/rebuild-dim-image.ts",
     "demo:sandbox": "vite build --config vite.demo.config.ts",
-    "demo:facts": "node scripts/build-demo-facts.mjs"
+    "demo:facts": "node scripts/build-demo-facts.mjs",
+    "models:demo": "node scripts/generate-fish-models.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

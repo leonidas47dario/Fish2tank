@@ -67,6 +67,31 @@ const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
  */
 function wallMargin(t: SwimTraits) { return Math.max(1.5, t.lengthCm * 0.25); }
 
+/**
+ * How far a fish's body reaches from its centre in direction `u` (unit): an
+ * ellipsoid half a body long, and as deep and wide as its own model says (a
+ * fifth of a length each way when unknown). A sphere would either let two
+ * long fish overlap nose to tail or keep a shoal unnaturally far apart.
+ */
+export function bodyReach(f: FishAgent, u: Vec3): number {
+  const L = f.traits.lengthCm;
+  const a = 0.5 * L;
+  const bh = 0.5 * L * (f.traits.bodyDepth ?? 0.4);
+  const bw = 0.5 * L * (f.traits.bodyWidth ?? 0.4);
+  const along = dot(u, f.dir);
+  // Vertical part of what is left once the length axis is taken out.
+  const rest = sub(u, mul(f.dir, along));
+  const vert = rest.y;
+  const lat2 = Math.max(0, dot(rest, rest) - vert * vert);
+  return 1 / Math.sqrt((along * along) / (a * a) + (vert * vert) / (bh * bh) + lat2 / (bw * bw));
+}
+
+/** Closest the two bodies' centres may come along the line between them. */
+export function contactDistance(f: FishAgent, o: FishAgent): number {
+  const u = norm(sub(o.pos, f.pos));
+  return bodyReach(f, u) + bodyReach(o, u);
+}
+
 function zoneBand(tank: Tank, t: SwimTraits): [number, number] {
   const m = wallMargin(t);
   const lo = Math.max(m, t.zone[0] * tank.height);
@@ -176,19 +201,38 @@ export function step(world: World, dt: number, rng: Rng): void {
       wall(ahead.z, tank.depth) + wall(f.pos.z, tank.depth),
     ), 3));
 
-    // Company.
-    let sep = v(0, 0, 0), ali = v(0, 0, 0), coh = v(0, 0, 0), mates = 0;
+    // Company. Personal space is measured from body to body, not centre to
+    // centre, so a big fish keeps a big fish's distance.
+    let sep = v(0, 0, 0), ali = v(0, 0, 0), coh = v(0, 0, 0), avoid = v(0, 0, 0), mates = 0;
+    let blocked = false;
     for (const o of fish) {
       if (o === f) continue;
       const d = sub(f.pos, o.pos);
       const dist = len(d);
-      const personal = 0.6 * (L + o.traits.lengthCm);
-      if (dist < personal && dist > 1e-6) sep = add(sep, mul(norm(d), (personal - dist) / personal));
+      if (dist < 1e-6) continue;
+      const contact = contactDistance(f, o);
+      const gap = dist - contact;
+      const comfort = Math.max(1.5, 0.35 * Math.min(L, o.traits.lengthCm)) + (o.group === f.group ? 0 : 0.25 * Math.max(L, o.traits.lengthCm));
+      if (gap < comfort) sep = add(sep, mul(norm(d), Math.min(3, (comfort - gap) / comfort) ** 2 * 2));
+      // Look ahead: a fish in our path within a couple of body lengths gets
+      // steered round, to the side it is already off, rather than bumped.
+      const toOther = mul(d, -1);
+      const along = dot(toOther, f.dir);
+      if (along > 0 && along < contact + 2 * L) {
+        const lateral = sub(toOther, mul(f.dir, along));
+        const off = len(lateral);
+        if (off < contact * 1.2) {
+          const awayDir = off > 1e-3 ? mul(norm(lateral), -1) : v(-f.dir.z, 0, f.dir.x);
+          avoid = add(avoid, mul(awayDir, (1 - along / (contact + 2 * L)) * 2.5));
+          if (along < contact + 0.5 * L) blocked = true;
+        }
+      }
       if (t.schooling && o.group === f.group && dist < 7 * L) {
         ali = add(ali, o.dir); coh = add(coh, o.pos); mates++;
       }
     }
     steer = add(steer, mul(sep, 2.5));
+    steer = add(steer, avoid);
     if (mates > 0) {
       steer = add(steer, mul(norm(ali), 1.1));
       steer = add(steer, mul(norm(sub(mul(coh, 1 / mates), f.pos)), 0.9));
@@ -236,6 +280,7 @@ export function step(world: World, dt: number, rng: Rng): void {
     // A wall dead ahead means slow down while turning away.
     const nearWall = Math.min(f.pos.x - m, tank.length - m - f.pos.x, f.pos.z - m, tank.depth - m - f.pos.z);
     if (nearWall < L) want *= 0.5;
+    if (blocked) want *= 0.35;
     const accel = (want > f.speed ? 3.0 : 1.2) * L;
     f.speed += Math.sign(want - f.speed) * Math.min(Math.abs(want - f.speed), accel * dt);
 
@@ -252,6 +297,34 @@ export function step(world: World, dt: number, rng: Rng): void {
     f.tailPhase = (f.tailPhase + 2 * Math.PI * freq * dt) % (Math.PI * 2);
     const ampWant = f.mode === 'rest' && f.speed < 0.1 * L ? 0.12 : thrusting ? 1 : 0.45;
     f.tailAmp += (ampWant - f.tailAmp) * Math.min(1, dt * 4);
+  }
+  separateBodies(world);
+}
+
+/**
+ * Bodies never pass through each other. Steering keeps fish apart almost all
+ * the time; this catches what steering misses (two fish turning into each
+ * other at once) by pushing overlapping pairs apart, the smaller fish further,
+ * the way a big fish shoulders a small one aside.
+ */
+export function separateBodies(world: World): void {
+  const { fish, tank } = world;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < fish.length; i++) {
+      for (let j = i + 1; j < fish.length; j++) {
+        const a = fish[i]!, b = fish[j]!;
+        const d = sub(b.pos, a.pos);
+        const dist = len(d);
+        const contact = contactDistance(a, b);
+        if (dist >= contact) continue;
+        const n = dist > 1e-6 ? mul(d, 1 / dist) : v(0, 1, 0);
+        const overlap = contact - dist;
+        const ma = a.traits.lengthCm ** 3, mb = b.traits.lengthCm ** 3;
+        const shareA = mb / (ma + mb), shareB = ma / (ma + mb);
+        a.pos = clampInside(add(a.pos, mul(n, -overlap * shareA)), tank, a.traits);
+        b.pos = clampInside(add(b.pos, mul(n, overlap * shareB)), tank, b.traits);
+      }
+    }
   }
 }
 

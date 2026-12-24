@@ -24,6 +24,8 @@ export interface FishKind {
   texture: HTMLCanvasElement | HTMLImageElement | ImageBitmap;
   traits: SwimTraits;
   count?: number;
+  /** glTF textures are stored top row first; photos drawn to a canvas are not. */
+  textureFlipY?: boolean;
 }
 
 export interface SceneOptions {
@@ -111,11 +113,14 @@ export class TankScene {
     geometry.computeVertexNormals();
     const texture = new THREE.Texture(kind.texture);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = kind.textureFlipY ?? true;
     texture.anisotropy = 4;
     texture.needsUpdate = true;
-    this.kinds.set(kind.id, { kind, geometry, texture });
 
-    const fresh = populate(this.world.tank, [{ id: kind.id, traits: kind.traits, ...(kind.count ? { count: kind.count } : {}) }], this.rng);
+    // The body's real proportions, so a deep-bodied discus keeps its distance.
+    const traits = { ...kind.traits, bodyDepth: kind.geometry.height, bodyWidth: Math.max(0.08, kind.geometry.thickness) };
+    this.kinds.set(kind.id, { kind: { ...kind, traits }, geometry, texture });
+    const fresh = populate(this.world.tank, [{ id: kind.id, traits, ...(kind.count ? { count: kind.count } : {}) }], this.rng);
     for (const agent of fresh.fish) this.addSwimmer(agent);
   }
 

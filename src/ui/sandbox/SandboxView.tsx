@@ -15,6 +15,9 @@ import { TankScene, DEMO_TANK } from '@/sim3d/scene';
 import { readImage, buildFishModel, scaleRect, type FishModel } from '@/sim3d/pipeline';
 import { traitsFor, type SpeciesFacts, type SwimTraits, DEFAULT_LENGTH_CM } from '@/sim3d/traits';
 import type { Tank } from '@/sim3d/behavior';
+import type { FishGeometry } from '@/sim3d/fish-mesh';
+import { loadGlbFish } from '@/sim3d/load-glb';
+import type { HostedEngine, Progress } from '@/sim3d/engines/hosted';
 import type { Rect, RgbaImage } from '@/sim3d/segment';
 import PhotoStep from './PhotoStep';
 
@@ -25,14 +28,27 @@ export interface PresetFish {
   src: string;
   /** A box around the fish, in the image file's own pixels. */
   rect?: Rect;
+  /** A model already made by the AI engine (spec 070). Used instead of the quick model. */
+  glb?: string;
   facts: SpeciesFacts;
   count?: number;
   credit?: string;
 }
 
+/** Which engine made a fish's body - spec 070. Shown on its card. */
+type EngineUsed = 'ai' | 'quick';
+
+interface Built {
+  geometry: FishGeometry;
+  texture: HTMLCanvasElement | HTMLImageElement | ImageBitmap;
+  textureFlipY?: boolean;
+  engine: EngineUsed;
+}
+
 interface InTank {
   id: string;
   name: string;
+  engine: EngineUsed;
   traits: SwimTraits;
   count: number;
   credit?: string;
@@ -49,6 +65,8 @@ interface Props {
   findFacts?: (query: string) => { label: string; facts: SpeciesFacts }[];
   /** Photos offered as "try one of these" in the add-a-fish step. */
   samples?: PresetFish[];
+  /** The AI model engine, when this build has one and the person is signed in (spec 070). */
+  aiEngine?: HostedEngine;
 }
 
 const ZONES: { value: '' | NonNullable<SpeciesFacts['waterZone']>; label: string }[] = [
@@ -59,7 +77,7 @@ const ZONES: { value: '' | NonNullable<SpeciesFacts['waterZone']>; label: string
   { value: 'all-levels', label: 'Every level' },
 ];
 
-export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, allowUpload = true, findFacts, samples }: Props) {
+export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, allowUpload = true, findFacts, samples, aiEngine }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<TankScene | null>(null);
   const [fish, setFish] = useState<InTank[]>([]);
@@ -69,13 +87,16 @@ export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, 
   const [adding, setAdding] = useState(false);
   const counter = useRef(0);
 
-  const add = useCallback((id: string, name: string, model: FishModel, texture: HTMLCanvasElement, facts: SpeciesFacts, count?: number, credit?: string) => {
+  const add = useCallback((id: string, name: string, built: Built, facts: SpeciesFacts, count?: number, credit?: string) => {
     const s = scene.current;
     if (!s) return;
     const traits = traitsFor(facts);
     const n = count ?? traits.groupSize;
-    s.addKind({ id, name, geometry: model.geometry, texture, traits, count: n });
-    setFish((f) => [...f, { id, name, traits, count: n, ...(credit ? { credit } : {}) }]);
+    s.addKind({
+      id, name, geometry: built.geometry, texture: built.texture, traits, count: n,
+      ...(built.textureFlipY === false ? { textureFlipY: false } : {}),
+    });
+    setFish((f) => [...f, { id, name, traits, count: n, engine: built.engine, ...(credit ? { credit } : {}) }]);
   }, []);
 
   useEffect(() => {
@@ -91,10 +112,16 @@ export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, 
     (async () => {
       for (const p of presets) {
         try {
+          if (p.glb) {
+            const glb = await loadGlbFish(await (await fetch(p.glb)).arrayBuffer());
+            if (!alive) return;
+            add(p.id, p.name, { geometry: glb.geometry, texture: glb.texture, textureFlipY: false, engine: 'ai' }, p.facts, p.count, p.credit);
+            continue;
+          }
           const { image, canvas, scale } = await readImage(p.src);
           if (!alive) return;
           const model = buildFishModel(image, p.rect ? { rect: scaleRect(p.rect, scale) } : {});
-          add(p.id, p.name, model, canvas, p.facts, p.count, p.credit);
+          add(p.id, p.name, { geometry: model.geometry, texture: canvas, engine: 'quick' }, p.facts, p.count, p.credit);
         } catch {
           // One unreadable photo should not stop the rest of the tank.
         }
@@ -145,6 +172,7 @@ export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, 
                 : `Adult size not recorded, so shown at ${DEFAULT_LENGTH_CM} cm`}
               {f.traits.schooling ? '. Shoals, so swims with its own kind.' : ''}
             </p>
+            <p className="faint small">{f.engine === 'ai' ? 'AI model from the photo' : 'Quick model, made on this device'}</p>
             {f.credit && <p className="faint small">{f.credit}</p>}
             <div className="sandbox-row">
               <button type="button" className="chip" onClick={() => plusOne(f.id)}>Add one more</button>
@@ -158,10 +186,11 @@ export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, 
         ? <AddFromPhoto
             findFacts={findFacts}
             samples={samples}
+            {...(aiEngine ? { aiEngine } : {})}
             onCancel={() => setAdding(false)}
-            onAdd={(name, model, canvas, facts, credit) => {
+            onAdd={(name, built, facts, credit) => {
               counter.current++;
-              add(`upload-${counter.current}`, name, model, canvas, facts, undefined, credit);
+              add(`upload-${counter.current}`, name, built, facts, undefined, credit);
               setAdding(false);
             }}
           />
@@ -170,12 +199,15 @@ export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, 
   );
 }
 
-function AddFromPhoto({ onAdd, onCancel, findFacts, samples = [] }: {
-  onAdd: (name: string, model: FishModel, canvas: HTMLCanvasElement, facts: SpeciesFacts, credit?: string) => void;
+function AddFromPhoto({ onAdd, onCancel, findFacts, samples = [], aiEngine }: {
+  onAdd: (name: string, built: Built, facts: SpeciesFacts, credit?: string) => void;
   onCancel: () => void;
   findFacts?: Props['findFacts'];
   samples?: PresetFish[];
+  aiEngine?: HostedEngine;
 }) {
+  const [ai, setAi] = useState<{ built: Built } | null>(null);
+  const [aiState, setAiState] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ image: RgbaImage; canvas: HTMLCanvasElement; rect?: Rect; sample?: PresetFish } | null>(null);
   const [model, setModel] = useState<FishModel | null>(null);
   const [name, setName] = useState('');
@@ -201,7 +233,7 @@ function AddFromPhoto({ onAdd, onCancel, findFacts, samples = [] }: {
         onChange={async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
-          try { setPhoto(await readImage(file)); setFacts(null); setError(null); } catch (err) { setError((err as Error).message); }
+          try { setPhoto(await readImage(file)); setAi(null); setAiState(null); setFacts(null); setError(null); } catch (err) { setError((err as Error).message); }
         }}
       />
       {samples.length > 0 && (
@@ -216,6 +248,7 @@ function AddFromPhoto({ onAdd, onCancel, findFacts, samples = [] }: {
                 try {
                   const read = await readImage(p.src);
                   setModel(null);
+                  setAi(null); setAiState(null);
                   setPhoto({ ...read, ...(p.rect ? { rect: scaleRect(p.rect, read.scale) } : {}), sample: p });
                   setName(p.name);
                   setFacts({ label: p.name, facts: p.facts });
@@ -277,13 +310,48 @@ function AddFromPhoto({ onAdd, onCancel, findFacts, samples = [] }: {
           )}
         </>
       )}
+      {photo && aiEngine && (
+        <div className="sandbox-row">
+          <button
+            type="button"
+            className="chip"
+            disabled={aiState !== null && !ai && !aiState.startsWith('⚠')}
+            onClick={async () => {
+              const labels: Record<Parameters<Progress>[0], string> = {
+                uploading: 'Uploading the photo…',
+                queued: 'Waiting for the AI model service…',
+                working: 'The AI is imagining the other sides and building the model…',
+                downloading: 'Downloading the model…',
+              };
+              setAiState(labels.uploading);
+              try {
+                const blob = await new Promise<Blob>((res, rej) => photo.canvas.toBlob((b) => (b ? res(b) : rej(new Error('That photo could not be read.'))), 'image/jpeg', 0.92));
+                const glb = await aiEngine.generate(blob, 'trellis', (stage) => setAiState(labels[stage]));
+                const fish = await loadGlbFish(glb);
+                setAi({ built: { geometry: fish.geometry, texture: fish.texture, textureFlipY: false, engine: 'ai' } });
+                setAiState('AI model ready. It will be used for this fish.');
+              } catch (err) {
+                setAiState(`⚠ ${(err as Error).message}`);
+              }
+            }}
+          >
+            {ai ? 'AI model made' : 'Make an AI model'}
+          </button>
+          <span className="muted small">{aiState ?? 'Better looking. Takes about a minute, and sends the photo to an AI model service.'}</span>
+        </div>
+      )}
       <div className="sandbox-row">
         <button
           type="button"
           className="btn--primary"
           // A cut-out that found nothing would put an invisible fish in the tank.
-          disabled={!photo || !model || model.segmentation.coverage < 0.03}
-          onClick={() => photo && model && onAdd(name.trim() || facts?.label || 'My fish', model, photo.canvas, chosen, photo.sample?.credit)}
+          disabled={!photo || ((!model || model.segmentation.coverage < 0.03) && !ai)}
+          onClick={() => {
+            if (!photo) return;
+            const built: Built | undefined = ai?.built
+              ?? (model ? { geometry: model.geometry, texture: photo.canvas, engine: 'quick' } : undefined);
+            if (built) onAdd(name.trim() || facts?.label || 'My fish', built, chosen, photo.sample?.credit);
+          }}
         >
           Put it in the tank
         </button>
