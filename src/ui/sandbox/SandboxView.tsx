@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TankScene, DEMO_TANK } from '@/sim3d/scene';
-import { readImage, buildFishModel, type FishModel } from '@/sim3d/pipeline';
+import { readImage, buildFishModel, scaleRect, type FishModel } from '@/sim3d/pipeline';
 import { traitsFor, type SpeciesFacts, type SwimTraits, DEFAULT_LENGTH_CM } from '@/sim3d/traits';
 import type { Tank } from '@/sim3d/behavior';
 import type { Rect, RgbaImage } from '@/sim3d/segment';
@@ -23,6 +23,7 @@ export interface PresetFish {
   name: string;
   /** Image URL. */
   src: string;
+  /** A box around the fish, in the image file's own pixels. */
   rect?: Rect;
   facts: SpeciesFacts;
   count?: number;
@@ -90,9 +91,9 @@ export default function SandboxView({ presets = [], tank = DEMO_TANK, tankNote, 
     (async () => {
       for (const p of presets) {
         try {
-          const { image, canvas } = await readImage(p.src);
+          const { image, canvas, scale } = await readImage(p.src);
           if (!alive) return;
-          const model = buildFishModel(image, p.rect ? { rect: p.rect } : {});
+          const model = buildFishModel(image, p.rect ? { rect: scaleRect(p.rect, scale) } : {});
           add(p.id, p.name, model, canvas, p.facts, p.count, p.credit);
         } catch {
           // One unreadable photo should not stop the rest of the tank.
@@ -215,7 +216,7 @@ function AddFromPhoto({ onAdd, onCancel, findFacts, samples = [] }: {
                 try {
                   const read = await readImage(p.src);
                   setModel(null);
-                  setPhoto({ ...read, ...(p.rect ? { rect: p.rect } : {}), sample: p });
+                  setPhoto({ ...read, ...(p.rect ? { rect: scaleRect(p.rect, read.scale) } : {}), sample: p });
                   setName(p.name);
                   setFacts({ label: p.name, facts: p.facts });
                 } catch (err) { setError((err as Error).message); }
@@ -280,7 +281,8 @@ function AddFromPhoto({ onAdd, onCancel, findFacts, samples = [] }: {
         <button
           type="button"
           className="btn--primary"
-          disabled={!photo || !model}
+          // A cut-out that found nothing would put an invisible fish in the tank.
+          disabled={!photo || !model || model.segmentation.coverage < 0.03}
           onClick={() => photo && model && onAdd(name.trim() || facts?.label || 'My fish', model, photo.canvas, chosen, photo.sample?.credit)}
         >
           Put it in the tank

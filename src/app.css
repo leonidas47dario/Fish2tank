@@ -2352,7 +2352,7 @@ select.inline-input { cursor: pointer; }
 .sandbox { display: flex; flex-direction: column; gap: var(--space-3); }
 .sandbox__stage {
   position: relative;
-  height: min(62vh, 520px);
+  height: min(68vh, 600px);
   border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--color-canvas);

@@ -82,7 +82,7 @@ export class TankScene {
     this.renderer.domElement.style.touchAction = 'none';
 
     this.camera = new THREE.PerspectiveCamera(40, 1, 1, 2000);
-    this.camera.position.set(0, tank.height * 0.75, tank.length * 1.35);
+    this.camera.position.set(0, tank.height * 0.7, tank.length * 1.05);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, tank.height * 0.45, 0);
     this.controls.enableDamping = true;
@@ -179,11 +179,11 @@ transformed.z += uBend * transformed.x * transformed.x;`);
 
   private buildTank(t: Tank): void {
     const { length: L, height: H, depth: D } = t;
-    const water = new THREE.Color('#0d3b4a');
-    this.scene.background = new THREE.Color('#061a22');
+    const water = new THREE.Color('#1f5c6b');
+    this.scene.background = new THREE.Color('#0a2630');
     this.scene.fog = new THREE.FogExp2(water, 0.0042);
 
-    this.scene.add(new THREE.HemisphereLight('#bfe9ff', '#5a4a33', 0.9));
+    this.scene.add(new THREE.HemisphereLight('#bfe9ff', '#5a4a33', 1.2));
     const sun = new THREE.DirectionalLight('#fff4dd', 2.2);
     sun.position.set(L * 0.2, H * 3, D * 0.4);
     sun.target.position.set(0, 0, 0);
@@ -209,7 +209,7 @@ transformed.z += uBend * transformed.x * transformed.x;`);
       const y = SAND * 0.5 + backSlope + Math.sin(x * 0.21) * 0.35 + Math.cos(z * 0.33 + x * 0.05) * 0.4 + rng() * 0.12;
       pos.setY(i, y);
       const g = 0.86 + rng() * 0.12;
-      colors.push(0.86 * g, 0.76 * g, 0.58 * g);
+      colors.push(0.62 * g, 0.52 * g, 0.36 * g);
     }
     sandGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     sandGeo.computeVertexNormals();
@@ -235,6 +235,10 @@ float caustic(vec2 p) {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += vec3(0.55, 0.75, 0.8) * pow(caustic(vWorld.xz * 0.16), 3.0) * 0.55;`);
     };
+    // A bed under the rolling surface, so the front glass shows sand, not a gap.
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(L, SAND * 0.4, D), new THREE.MeshStandardMaterial({ color: '#8f7a58', roughness: 1 }));
+    bed.position.y = SAND * 0.2;
+    this.scene.add(bed);
     const sand = new THREE.Mesh(sandGeo, sandMat);
     sand.receiveShadow = true;
     sand.position.y = 0;
@@ -243,7 +247,7 @@ totalEmissiveRadiance += vec3(0.55, 0.75, 0.8) * pow(caustic(vWorld.xz * 0.16), 
     // Back wall: dark, so the fish read against it.
     const back = new THREE.Mesh(
       new THREE.PlaneGeometry(L, H + FLOOR + 2),
-      new THREE.MeshStandardMaterial({ color: '#0b2a33', roughness: 1 }),
+      new THREE.MeshStandardMaterial({ color: '#2b6f7c', roughness: 1 }),
     );
     back.position.set(0, (H + FLOOR + 2) / 2, -D / 2 + 0.05);
     back.receiveShadow = true;
@@ -392,7 +396,7 @@ transformed.z += cos(uTime * 0.7 + wp.z * 0.4 + h * 0.1) * h * h * 0.002;`);
   /** Point the camera at a preset framing. */
   view(which: 'front' | 'top' | 'corner'): void {
     const { length: L, height: H } = this.world.tank;
-    if (which === 'front') this.camera.position.set(0, H * 0.6, L * 1.3);
+    if (which === 'front') this.camera.position.set(0, H * 0.7, L * 1.05);
     if (which === 'top') this.camera.position.set(0, H * 3, L * 0.25);
     if (which === 'corner') this.camera.position.set(L * 0.95, H * 1.1, L * 0.95);
     this.controls.target.set(0, H * 0.45, 0);

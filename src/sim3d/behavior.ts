@@ -60,8 +60,12 @@ const len = (a: Vec3) => Math.hypot(a.x, a.y, a.z);
 const norm = (a: Vec3) => { const l = len(a); return l > 1e-9 ? mul(a, 1 / l) : v(1, 0, 0); };
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 
-/** Keep fish at least this far (cm) from the glass and the substrate. */
-function wallMargin(t: SwimTraits) { return Math.max(1.5, t.lengthCm * 0.45); }
+/**
+ * Keep a fish's centre at least this far (cm) from the glass and substrate.
+ * A quarter of a body length: the look-ahead turns a fish before its nose
+ * reaches the glass, and a bigger margin left a large fish no room at all.
+ */
+function wallMargin(t: SwimTraits) { return Math.max(1.5, t.lengthCm * 0.25); }
 
 function zoneBand(tank: Tank, t: SwimTraits): [number, number] {
   const m = wallMargin(t);
@@ -154,7 +158,9 @@ export function step(world: World, dt: number, rng: Rng): void {
     if (f.pos.y > hi) steer = add(steer, v(0, -(f.pos.y - hi) / Math.max(4, L), 0));
 
     // Glass and substrate: push back harder the closer, and look ahead.
-    const look = Math.max(6, 2.5 * L);
+    // Look ahead a few body lengths, but never so far that every wall of a
+    // small tank pushes at once and the pushes cancel into nothing.
+    const look = Math.min(Math.max(6, 2.5 * L), 0.4 * Math.min(tank.length, tank.depth, tank.height));
     const m = wallMargin(t);
     const ahead = add(f.pos, mul(f.dir, Math.min(look, f.speed * 0.8 + L)));
     const wall = (p: number, size: number) => {
@@ -197,15 +203,25 @@ export function step(world: World, dt: number, rng: Rng): void {
     let desired = norm(steer);
     const maxPitch = f.mode === 'rest' ? 0.7 : 0.42;
     if (Math.abs(desired.y) > maxPitch) {
-      const flat = Math.hypot(desired.x, desired.z) || 1;
+      // Keep the heading's compass direction and cap the climb. With nothing
+      // pulling sideways, carry on the way the fish already faces.
+      let hx = desired.x, hz = desired.z;
+      if (Math.hypot(hx, hz) < 1e-3) { hx = f.dir.x; hz = f.dir.z; }
+      if (Math.hypot(hx, hz) < 1e-3) { hx = 1; hz = 0; }
+      const flat = Math.hypot(hx, hz);
       const s = Math.sqrt(1 - maxPitch * maxPitch) / flat;
-      desired = v(desired.x * s, Math.sign(desired.y) * maxPitch, desired.z * s);
+      desired = norm(v(hx * s, Math.sign(desired.y) * maxPitch, hz * s));
     }
 
     // --- Turning ----------------------------------------------------------
     const before = f.dir;
     const turnScale = f.mode === 'hover' ? 0.5 : 1;
     f.dir = turnToward(f.dir, desired, t.turnRate * turnScale * dt);
+    if (Math.abs(f.dir.y) > maxPitch + 0.05) {
+      const flat = Math.hypot(f.dir.x, f.dir.z) || 1;
+      const s2 = Math.sqrt(1 - maxPitch * maxPitch) / flat;
+      f.dir = norm(v(f.dir.x * s2, Math.sign(f.dir.y) * maxPitch, f.dir.z * s2));
+    }
     const cross = before.z * f.dir.x - before.x * f.dir.z; // yaw sign about +Y
     const yawAngle = Math.acos(Math.min(1, Math.max(-1, dot(before, f.dir))));
     f.yawRate = dt > 0 ? Math.sign(cross) * yawAngle / dt : 0;

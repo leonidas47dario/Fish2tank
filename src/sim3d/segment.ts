@@ -412,7 +412,7 @@ export function segment(image: RgbaImage, options: SegmentOptions = {}): Segment
   let confidence: Segmentation['confidence'] = 'ok';
   let reason: string | undefined;
   if (coverage < 0.03) {
-    confidence = 'low'; reason = 'Almost nothing was found to cut out. Try drawing a box around the fish.';
+    confidence = 'low'; reason = 'Almost nothing was found to cut out. Try a tighter box around just the fish, or a photo where it stands out from the background.';
   } else if (coverage > 0.85) {
     confidence = 'low'; reason = 'The cut-out fills nearly the whole box. Try a tighter box, or a photo with a plainer background.';
   } else if (edgeTouch > 0.45 * edgeLen) {

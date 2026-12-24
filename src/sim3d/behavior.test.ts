@@ -63,6 +63,8 @@ describe('step', () => {
         expect(f.pos.y).toBeLessThanOrEqual(TANK.height);
         expect(f.pos.z).toBeGreaterThanOrEqual(0);
         expect(f.pos.z).toBeLessThanOrEqual(TANK.depth);
+        // Fish climb and dive gently; none ends up nose-down.
+        expect(Math.abs(f.dir.y)).toBeLessThan(0.8);
       }
     });
   });
@@ -94,6 +96,16 @@ describe('step', () => {
     });
     // Mean distance from the shoal's centre, in body lengths.
     expect(spread / traits.lengthCm).toBeLessThan(6);
+  });
+
+  it('gives a big fish in a small tank room to swim level', () => {
+    // A 24-inch fish in a 72 x 24 x 22 in tank once ended up pointing at the
+    // floor, every wall's push cancelling every other's.
+    const tank = { length: 183, depth: 61, height: 56 };
+    const world = populate(tank, [{ id: 'jaguar', traits: traitsFor({ waterZone: 'mid', adultSizeIn: 24 }) }], makeRng(69));
+    let level = 0, n = 0;
+    run(world, 30, 69, (w) => { n++; if (Math.abs(w.fish[0]!.dir.y) < 0.45) level++; });
+    expect(level / n).toBeGreaterThan(0.95);
   });
 
   it('is deterministic for a seed', () => {

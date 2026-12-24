@@ -37,7 +37,19 @@ export function buildFishModel(image: RgbaImage, options: ModelOptions = {}): Fi
 }
 
 /** Decode any image the browser can draw into RGBA, capped in size. */
-export async function readImage(src: Blob | string, maxSide = 900): Promise<{ image: RgbaImage; canvas: HTMLCanvasElement }> {
+export interface ReadImage {
+  image: RgbaImage;
+  canvas: HTMLCanvasElement;
+  /** Decoded size over the file's own size: multiply a box in file pixels by this. */
+  scale: number;
+}
+
+/** A box given in the photo file's own pixels, in the decoded image's pixels. */
+export function scaleRect(rect: Rect, scale: number): Rect {
+  return { x: rect.x * scale, y: rect.y * scale, w: rect.w * scale, h: rect.h * scale };
+}
+
+export async function readImage(src: Blob | string, maxSide = 900): Promise<ReadImage> {
   const el = new Image();
   el.crossOrigin = 'anonymous';
   const url = typeof src === 'string' ? src : URL.createObjectURL(src);
@@ -57,5 +69,5 @@ export async function readImage(src: Blob | string, maxSide = 900): Promise<{ im
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(el, 0, 0, canvas.width, canvas.height);
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return { image: { width: canvas.width, height: canvas.height, data: data.data }, canvas };
+  return { image: { width: canvas.width, height: canvas.height, data: data.data }, canvas, scale: canvas.width / el.naturalWidth };
 }

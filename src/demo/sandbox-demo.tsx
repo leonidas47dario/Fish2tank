@@ -44,18 +44,15 @@ function fish(id: string, src: string, extra: Partial<PresetFish> = {}): PresetF
 const COMMUNITY: PresetFish[] = [
   fish('sp_neon_tetra', neon, { rect: { x: 50, y: 50, w: 380, h: 200 } }),
   fish('sp_danio_rerio', danio, { rect: { x: 65, y: 35, w: 390, h: 120 }, count: 6 }),
-  fish('sp_corydoras_aeneus', cory, { rect: { x: 115, y: 80, w: 330, h: 115 }, count: 5 }),
+  fish('sp_symphysodon_aequifasciatus', discus, { rect: { x: 70, y: 20, w: 330, h: 300 } }),
   fish('sp_botia_macracantha', loach, { rect: { x: 5, y: 70, w: 465, h: 200 } }),
   // The catalog says "in a pair"; two male bettas fight, so the demo shows one.
   fish('sp_betta', betta, { count: 1 }),
 ];
 
-const jag = FACTS.sp_jaguar_cichlid!;
-const PANTHER_TANK = {
-  length: (jag.tankBaseLengthIn ?? 48) * 2.54,
-  depth: (jag.tankBaseWidthIn ?? 15) * 2.54,
-  height: 46,
-};
+// A 6 x 2 x 2 ft tank, the demo's own choice: a 24-inch adult needs room to
+// turn, and no catalog field gives a tank height.
+const PANTHER_TANK = { length: 183, depth: 61, height: 56 };
 const PANTHER: PresetFish[] = [
   fish('sp_jaguar_cichlid', panther, {
     name: 'The Panther',
@@ -68,13 +65,15 @@ const SAMPLES: PresetFish[] = [
   fish('sp_amphiprion_ocellaris', clown),
   fish('sp_acanthurus_guttatus', tang),
   fish('sp_astronotus_ocellatus', oscar),
-  fish('sp_symphysodon_aequifasciatus', discus, { rect: { x: 70, y: 20, w: 330, h: 300 } }),
   fish('sp_paracheirodon_axelrodi', cardinal, { rect: { x: 60, y: 30, w: 300, h: 95 } }),
+  // Kept on purpose: a brown fish on brown gravel is the case the cut-out
+  // cannot separate, and the sandbox should be seen saying so.
+  fish('sp_corydoras_aeneus', cory, { rect: { x: 115, y: 80, w: 330, h: 115 } }),
 ];
 
 const SCENES = {
   community: { label: 'Community tank', blurb: 'Five catalog fish, each built from one photo.' },
-  panther: { label: 'The Panther', blurb: 'A Jaguar Cichlid at its catalog adult size, in the catalog\u2019s tank footprint.' },
+  panther: { label: 'The Panther', blurb: 'Your Panther photo as a Jaguar Cichlid at its catalog adult size of 24 inches.' },
   yours: { label: 'Make your own', blurb: 'Upload a fish photo, or try one from Fish2tank, and watch the cut-out become a model.' },
 } as const;
 type SceneId = keyof typeof SCENES;
@@ -115,7 +114,7 @@ function Demo() {
           key="panther"
           presets={PANTHER}
           tank={PANTHER_TANK}
-          tankNote="Footprint from the catalog's 48 × 15 in; the height is the demo's choice, since none is recorded."
+          tankNote="A 72 × 24 × 24 in tank, the demo's choice, so a 24-inch adult has room to turn."
           samples={SAMPLES}
         />
       )}
