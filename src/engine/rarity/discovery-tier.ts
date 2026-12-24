@@ -143,7 +143,7 @@ export const COMPONENT_LABELS: Record<keyof RarityComponentBreakdown, string> = 
   // Retired in v0.3.0. Present for historical snapshots only.
   firstConfirmedSpecies: 'First time confirming this species',
   dreamListHit: 'Was on your Dream List',
-  personalEncounterScarcity: 'Rare in your own catch history',
+  personalEncounterScarcity: 'Rare in your own encounter history',
   exceptionalSpecimen: 'You marked this one exceptional',
 };
 

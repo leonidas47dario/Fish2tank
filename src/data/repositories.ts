@@ -110,7 +110,7 @@ export function storageError(cause: unknown, bytes: number, count: number): Erro
 
   const advice =
     name === 'QuotaExceededError'
-      ? 'This device is out of storage for the app. Free some space, or export and clear older catches.'
+      ? 'This device is out of storage for the app. Free some space, or export and clear older encounters.'
       : name === 'DataCloneError'
         ? 'The browser would not store this capture. Try taking the photo again rather than picking it from the library.'
         : name === 'InvalidStateError'

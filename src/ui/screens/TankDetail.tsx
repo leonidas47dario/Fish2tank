@@ -321,7 +321,7 @@ function ResidentEditor({ resident, aquarium, allTanks, onDone }: {
         <>
           <p className="warn small">
             Take {name} out of {aquarium.name} entirely? This removes it from the tank and its
-            stocking history. It is not recorded as a death, and any catch record and photos are
+            stocking history. It is not recorded as a death, and its encounter record and photos are
             kept.
           </p>
           <div className="row">

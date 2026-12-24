@@ -210,7 +210,7 @@ export function RevealCeremony({
       )}
 
       <div className="reveal__card">
-        <p className="reveal__eyebrow">{isFirstOfSpecies ? 'New species' : 'Caught again'}</p>
+        <p className="reveal__eyebrow">{isFirstOfSpecies ? 'Species unlocked' : 'Met again'}</p>
 
         {/* The profile, not just the name.
 ​

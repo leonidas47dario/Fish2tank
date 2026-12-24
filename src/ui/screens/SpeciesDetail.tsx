@@ -391,7 +391,7 @@ export default function SpeciesDetail() {
                 thing this panel was already being criticised for. */}
             {card.user.inCollection
               ? 'No photo of yours yet. Add one on any of your fish below and it becomes this card’s art.'
-              : 'Catch one and your own photo becomes this card’s art.'}
+              : 'Encounter one and your own photo becomes this card’s art.'}
           </p>
         )}
 
@@ -432,7 +432,7 @@ export default function SpeciesDetail() {
         <h2 className="sec-head">Your fish</h2>
         {yourFish.length === 0 ? (
           <p className="panel__note" style={{ padding: '0 var(--space-4)' }}>
-            You haven&apos;t caught one yet.
+            You haven&apos;t encountered one yet.
           </p>
         ) : (
           /* Every row opens, including a fish you keep that was never
@@ -500,7 +500,7 @@ function SpeciesHero({ card }: { card: CatalogCard }) {
         ownUrl={ownUrl}
         alt={card.species.commonName}
         locked={!card.user.inCollection}
-        owned={card.user.currentlyKept ? 'Kept' : card.user.inCollection ? 'Caught' : undefined}
+        owned={card.user.currentlyKept ? 'Kept' : card.user.inCollection ? 'Unlocked' : undefined}
       />
     </div>
   );

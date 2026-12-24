@@ -436,7 +436,7 @@ function SharedShell({ children }: { children: React.ReactNode }) {
       <footer className="card stack sharedtank__footer">
         <strong><FishIcon size={18} weight="fill" aria-hidden="true" /> Fish2Tank</strong>
         <p className="xs muted" style={{ marginBottom: 0 }}>
-          Catch the encounter, keep every story. Photograph a fish in a shop, find out what it is,
+          Meet a fish, unlock its species, keep every story. Photograph a fish in a shop, find out what it is,
           and get an honest read on whether it could live in your tank.
         </p>
       </footer>

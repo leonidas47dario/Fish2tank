@@ -55,8 +55,8 @@ await page.waitForTimeout(600);
 await page.screenshot({ path: `${SHOTS}/01-home.png`, fullPage: true });
 console.log('HOME h1:', await page.locator('h1').first().innerText());
 
-// --- Catch -----------------------------------------------------------------
-await page.getByRole('link', { name: /Catch something/i }).click();
+// --- Encounter -----------------------------------------------------------------
+await page.getByRole('link', { name: /New encounter/i }).click();
 await page.waitForTimeout(400);
 
 // A tiny valid PNG stands in for the store photo.

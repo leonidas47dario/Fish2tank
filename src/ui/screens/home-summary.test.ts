@@ -40,8 +40,8 @@ describe('homeSummary sub', () => {
     );
   });
 
-  it('says nothing caught only when both counts are zero', () => {
-    expect(homeSummary({ ...base, metCount: 0, fishKept: 0 }).sub).toContain('Nothing caught yet.');
+  it('says no encounters only when both counts are zero', () => {
+    expect(homeSummary({ ...base, metCount: 0, fishKept: 0 }).sub).toContain('No encounters yet.');
   });
 
   it('still reports kept fish when none have been caught, which is the import case', () => {

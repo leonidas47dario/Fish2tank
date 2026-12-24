@@ -180,7 +180,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         ) : (
           <>
             <p className="muted">
-              Sign in to open your collection. Your catches, tanks and photos are tied to your
+              Sign in to open your collection. Your encounters, tanks and photos are tied to your
               account so they survive a lost phone.
             </p>
 
@@ -215,7 +215,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 const RECORD_NAMES: Record<string, [one: string, many: string]> = {
   aquariums: ['tank', 'tanks'],
   holdings: ['fish', 'fish'],
-  specimens: ['catch', 'catches'],
+  specimens: ['fish record', 'fish records'],
   encounters: ['encounter', 'encounters'],
   media: ['photo record', 'photo records'],
   places: ['place', 'places'],

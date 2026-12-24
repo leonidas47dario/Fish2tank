@@ -59,7 +59,7 @@ export default function Journal() {
               </p>
               {specimen && (
                 <Link to={`/specimen/${specimen.id}`} style={{ fontWeight: 600 }}>
-                  {specimen.nickname ?? specimen.rawLabel ?? 'Mystery Catch'}
+                  {specimen.nickname ?? specimen.rawLabel ?? 'Mystery fish'}
                 </Link>
               )}
               <p style={{ marginTop: 'var(--space-2)', marginBottom: 0 }}>{encounter.notes}</p>
@@ -108,7 +108,7 @@ export default function Journal() {
 
       <section>
         <h2>Keeper's Code</h2>
-        <p className="muted small">Private. Available when you look for it, never pushed at you mid-catch.</p>
+        <p className="muted small">Private. Available when you look for it, never pushed at you mid-encounter.</p>
         <PrincipleForm />
         <ul className="list">
           {principles?.map((p) => (
